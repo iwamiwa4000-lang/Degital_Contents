@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>けいとの動物園</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: sans-serif;
+      text-align: center;
+      background: #f4f8ec;
+      color: #31533a;
+    }
+
+    .card {
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 24px;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 4px 16px #00000010;
+    }
+
+    .scene {
+      padding: 30px 10px;
+      border-radius: 18px;
+      background: linear-gradient(
+        #d9eff5 0 45%,
+        #a8ce8a 45% 100%
+      );
+      font-size: 64px;
+    }
+
+    button {
+      padding: 14px 24px;
+      border: none;
+      border-radius: 30px;
+      background: #477c4c;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #info {
+      margin-top: 20px;
+      line-height: 1.8;
+    }
+
+    
+    .camera-box {
+      max-width: 100%;
+      margin: 20px auto;
+    }
+
+    #camera {
+      display: block;
+      width: 100%;
+      max-width: 420px;
+      margin: auto;
+      border-radius: 16px;
+      background: #24352a;
+    }
+
+    #cameraStatus {
+      font-size: 14px;
+      color: #527456;
+    }
+
+    #startCamera,
+    #stopCamera {
+      margin: 5px;
+    }
+  </style>
+
+</head>
+<body>
+  <h1>🧶 けいとの動物園</h1>
+  <p>毛糸の動物から広がるARの世界</p>
+
+  <main class="card">
+    <div class="scene">
+      🐘 🌳
+      <div style="font-size: 18px;">
+        みどりの草原
+      </div>
+    </div>
+    
+  <div class="camera-box">
+    <video id="camera" autoplay playsinline muted></video>
+    <p id="cameraStatus">カメラを起動してね</p>
+  </div>
+
+  <button id="startCamera">📷 カメラを起動</button>
+  <button id="stopCamera">カメラを停止</button>
+
+
+    <div id="info">
+      <h2>ゾウのエリアへようこそ！</h2>
+      <p>ボタンを押して、ゾウの世界を探検しよう。</p>
+    </div>
+
+    <button id="explore">ゾウの世界を探検する</button>
+  </main>
+
+  
+  <script>
+    const button = document.getElementById("explore");
+    const info = document.getElementById("info");
+
+    button.addEventListener("click", () => {
+      info.innerHTML = `
+        <h2>🐘 アフリカゾウ</h2>
+        <p>パオーン！ 草原の世界へようこそ！</p>
+        <p>ゾウの長い鼻は、食べ物をつかんだり、
+        水を吸い上げたりするのに使われるよ。</p>
+      `;
+ 
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+  
+        const voice = new SpeechSynthesisUtterance(
+          "パオーン！ わたしはアフリカゾウ。長い鼻で食べ物をつかむことができるよ。"
+        );
+
+        voice.lang = "ja-JP";
+        window.speechSynthesis.speak(voice);
+      }
+    });
+  
+  
+    const camera = document.getElementById("camera");
+    const cameraStatus = document.getElementById("cameraStatus");
+    const startCamera = document.getElementById("startCamera");
+    const stopCamera = document.getElementById("stopCamera");
+
+    let cameraStream = null;
+
+    startCamera.addEventListener("click", async () => {
+      try {
+        cameraStatus.textContent = "カメラを起動しています...";
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "environment"
+          },
+          audio: false
+        });
+
+        camera.srcObject = cameraStream;
+        cameraStatus.textContent = "カメラ起動中！ 動物を映してみよう。";
+      } catch (error) {
+        console.error(error);
+        cameraStatus.textContent =
+          "カメラを起動できません。カメラの許可と接続を確認してね。";
+      }
+    });
+
+    stopCamera.addEventListener("click", () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+
+      camera.srcObject = null;
+      cameraStatus.textContent = "カメラを停止しました。";
+    });
+  </script>
+</body>
+</html>
