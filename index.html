@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>けいとの動物園</title>
+  <title>stuffed zoo</title>
   <style>
     body {
       margin: 0;
@@ -73,17 +73,16 @@
       margin: 5px;
     }
   </style>
-
+  <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
 </head>
 <body>
-  <h1>🧶 けいとの動物園</h1>
-  <p>毛糸の動物から広がるARの世界</p>
+  <h1>stuffed zoo</h1>
+  <p>ぬいぐるみの動物園</p>
 
   <main class="card">
     <div class="scene">
-      🐘 🌳
       <div style="font-size: 18px;">
-        みどりの草原
+        ゾウさんエリア
       </div>
     </div>
     
@@ -167,5 +166,102 @@
       cameraStatus.textContent = "カメラを停止しました。";
     });
   </script>
+  <script>
+  const elephantImage = new Image();
+  elephantImage.src = "elephant.jpg";
+
+let elephantReady = false;
+let elephantTemplate = null;
+let matching = false;
+
+elephantImage.onload = () => {
+  elephantReady = true;
+  console.log("ゾウの見本画像を読み込みました！");
+};
+
+function detectElephant() {
+  const video = document.getElementById("camera");
+
+  if (!video || video.readyState < 2 || !elephantReady) {
+    return;
+  }
+
+  if (typeof cv === "undefined" || !cv.Mat) {
+    document.getElementById("cameraStatus").textContent =
+      "画像認識ライブラリを読み込み中...";
+    return;
+  }
+
+  if (!elephantTemplate) {
+    const imageCanvas = document.createElement("canvas");
+    imageCanvas.width = elephantImage.naturalWidth;
+    imageCanvas.height = elephantImage.naturalHeight;
+
+    const imageContext = imageCanvas.getContext("2d");
+    imageContext.drawImage(elephantImage, 0, 0);
+
+    const imageData = imageContext.getImageData(
+      0, 0, imageCanvas.width, imageCanvas.height
+    );
+
+    const source = cv.matFromImageData(imageData);
+    elephantTemplate = new cv.Mat();
+    cv.cvtColor(source, elephantTemplate, cv.COLOR_RGBA2GRAY);
+    source.delete();
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const context = canvas.getContext("2d");
+  context.drawImage(video, 0, 0);
+
+  const frame = cv.matFromImageData(
+    context.getImageData(0, 0, canvas.width, canvas.height)
+  );
+
+  const gray = new cv.Mat();
+  cv.cvtColor(frame, gray, cv.COLOR_RGBA2GRAY);
+
+  const status = document.getElementById("cameraStatus");
+
+  if (
+    elephantTemplate.cols <= gray.cols &&
+    elephantTemplate.rows <= gray.rows
+  ) {
+    const result = new cv.Mat();
+    cv.matchTemplate(
+      gray, elephantTemplate, result, cv.TM_CCOEFF_NORMED
+    );
+
+    const minMax = cv.minMaxLoc(result);
+
+    if (minMax.maxVal > 0.75) {
+      status.textContent = "🐘 ゾウを見つけたよ！";
+    } else {
+      status.textContent = "ゾウを探しています...";
+    }
+
+    result.delete();
+  } else {
+    status.textContent = "ゾウの見本画像が大きすぎます";
+  }
+
+  frame.delete();
+  gray.delete();
+}
+
+let detectionTimer = null;
+
+function startElephantDetection() {
+  if (detectionTimer) clearInterval(detectionTimer);
+  detectionTimer = setInterval(detectElephant, 500);
+}
+
+</script>
+</body>
+</html>
+
 </body>
 </html>
