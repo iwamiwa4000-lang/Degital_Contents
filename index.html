@@ -19,11 +19,11 @@
       top: 0;
       left: 0;
       width: 100%;
-      height: 100vh;
+      height: 100dvh;
       background: #e2edd5; /* 背景布になじむ色 */
       z-index: 9999;
       opacity: 0;
-      transition: opacity 1.2s ease-in-out; /* ふわっとフェード */
+      transition: opacity 0.8s ease; /* ふわっとフェード */
       display: flex;
       justify-content: center;
       align-items: center;
@@ -36,16 +36,25 @@
       object-fit: cover; /* 画面いっぱいに敷き詰める */
     }
 
+    #titleContainer.is-visible{
+      opacity: 1;
+    }
+
     #titleContainer.fade-out {
       opacity: 0;
       pointer-events: none;
     }
 
     #mainContent{
-      pedding: 24px 16px; 
+      display: none;
+      padding: 24px 16px; 
       opacity: 0;
-      transform: translateX(12px);
-      transition: opacity 1.2s ease-out, transform 1.2s ease-out;
+      transform: translateX(10px);
+      transition: opacity 1.0s ease-out, transform 1.0s ease-out;
+    }
+
+    #mainContent.is-shown{
+      display: block;
     }
 
     #mainContent.fade-in{
@@ -136,7 +145,7 @@ document.head.appendChild(script);
 </head>
 <body>
   <div id = "titleContainer">
-    <img id="titleImage" src="titleimage.webp" alt = "stuffed zoo">
+    <img id="titleImage" src="titleimage.jpeg" alt = "stuffed zoo">
     </div>
 
   <div id="mainContent">
@@ -324,27 +333,31 @@ function startElephantDetection() {
   detectionTimer = setInterval(detectElephant, 500);
 }
 
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("load", () => {
       const container = document.getElementById("titleContainer");
       const main = document.getElementById("mainContent");
+      if(!container || !main) return;
 
-      // 1. ページ読み込み完了後、タイトル画像をふわっとフェードイン
-      setTimeout(() => {
-        container.style.opacity = "1";
-      }, 100);
+      // 1. タイトル画像をふわっと表示
+      requestAnimationFrame(() => {
+        container.classList.add("is-visible");
+      });
 
-      // 2. 2.2秒間表示した後、フェードアウト開始
+      // 2. 約2秒後にタイトル画像をフェードアウト開始
       setTimeout(() => {
+        container.classList.remove("is-visible");
         container.classList.add("fade-out");
 
-        // 3. 動画から画面が切り替わるように、メイン画面をふわっと浮かび上がらせる
-        main.classList.add("fade-in");
-
-        // 完全に消えた後に非表示にしてタッチ操作を妨げないようにする
+        // 3. タイトルが消えきったあとにメイン画面を表示し、1テンポ置いてからフェードイン
         setTimeout(() => {
           container.style.display = "none";
-        }, 1200);
-      }, 2300);
+          main.classList.add("is-shown");
+
+          setTimeout(() => {
+            main.classList.add("fade-in");
+          }, 50);
+        }, 850);
+      }, 2000);
     });
 </script>
 </body>
