@@ -5,6 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>stuffed zoo</title>
   <style>
+    #titleVideo {
+      display: block;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto 8px;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px #00000010;
+      opacity: 1;
+      transition: opacity 0.8s ease;
+    }
+
+    #titleVideo.fade-out{
+      opacity: 0;
+    }
+
+    #mainContent{
+      display: none;
+      opacity: 0;
+      transform: translateX(8px);
+      transition: opacity 1,0s ease-out, transform 1.0s ease-out;
+    }
+
+    #mainContent.fade-in{
+      opacity: 1;
+      transform: translateX(0);
+    }
+
     body {
       margin: 0;
       padding: 24px 16px;
@@ -73,18 +100,40 @@
       margin: 5px;
     }
   </style>
-  <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
+
+<script>
+var cvReady = false;
+
+var script = document.createElement("script");
+script.src = "https://docs.opencv.org/4.13.0/opencv.js";
+
+script.onload = function() {
+  cv.onRuntimeInitialized = function() {
+    cvReady = true;
+    console.log("OpenCV準備完了！");
+    document.getElementById("cameraStatus").textContent =
+      "画像認識の準備ができたよ！";
+  };
+};
+
+script.onerror = function() {
+  console.log("OpenCVの読み込みに失敗しました");
+};
+
+document.head.appendChild(script);
+</script>
 </head>
 <body>
-  <h1>stuffed zoo</h1>
-  <p>ぬいぐるみの動物園</p>
+  <video id="titleVideo" src="stuffedmov.mp4" autoplay muted playsinline></video>
+  <div id="mainContent" class="fade-target"></div>
+    <p>ぬいぐるみの動物園</p>
 
-  <main class="card">
-    <div class="scene">
-      <div style="font-size: 18px;">
-        ゾウさんエリア
+    <main class="card">
+      <div class="scene">
+        <div style="font-size: 18px;">
+          ゾウさんエリア
+        </div>
       </div>
-    </div>
     
   <div class="camera-box">
     <video id="camera" autoplay playsinline muted></video>
@@ -149,6 +198,7 @@
 
         camera.srcObject = cameraStream;
         cameraStatus.textContent = "カメラ起動中！ 動物を映してみよう。";
+        startElephantDetection();
       } catch (error) {
         console.error(error);
         cameraStatus.textContent =
@@ -259,9 +309,43 @@ function startElephantDetection() {
   detectionTimer = setInterval(detectElephant, 500);
 }
 
-</script>
-</body>
-</html>
+  const titleVideo = document.getElementById("titleVideo");
+  const mainContent = document.getElementById("mainContent");
 
+  if (titleVideo && mainContent) {
+    titleVideo.playbackRate = 1.8;
+
+    let startedTransition = false;
+    const switchToMain = () => {
+      if (startedTransition) return;
+      startedTransition = true;
+
+      // 1. 動画をフェードアウト開始
+      titleVideo.classList.add("fade-out");
+
+      // 2. 同時に次の画面をフェードイン開始
+
+      // 3. 0.6秒後に動画要素のスペースを完全に消す
+      setTimeout(() => {
+        titleVideo.style.display = "none";
+        mainContent.style.display = "block";
+        requestAnimationFrame(()=>{
+          requestAnimationFrame(() => {
+            mainContent.classList.add("fade-in");
+          });
+        });
+      }, 800);
+    };
+
+    titleVideo.addEventListener("ended", switchToMain);
+
+    // 念のための保険
+    titleVideo.addEventListener("timeupdate", () => {
+      if (titleVideo.duration > 0 && titleVideo.currentTime >= titleVideo.duration - 0.05) {
+        switchToMain();
+      }
+    });
+  }
+</script>
 </body>
 </html>
