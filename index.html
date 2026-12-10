@@ -247,12 +247,6 @@ document.head.appendChild(script);
 
   <div id="signPreview"></div>
 
-  <!-- テンプレート画像（画面には表示しない） -->
-<img id="elephantTemplateImg" src="./elephant_template.jpg" alt="" style="display:none;" />
-
-<!-- OpenCV.js の読み込み -->
-<script async src="https://docs.opencv.org/4.x/opencv.js" onload="onOpenCvReady();"></script>
-
   <div id="info">
       <h2>ゾウのエリアへようこそ！</h2>
     </div>
@@ -333,117 +327,121 @@ if (typeof stopGrassAnimation === "function") stopGrassAnimation();
 
   </script>
   <script>
-let cvReady = false;
-let isDetecting = false;
-let detectTimer = null;
-let lastOkTime = 0;
+  const elephantImage = new Image();
+  elephantImage.src = "elephant.jpg";
 
-function onOpenCvReady() {
-  cvReady = true;
-  console.log("OpenCV.js 準備完了");
+let elephantReady = false;
+let elephantTemplate = null;
+let matching = false;
+
+elephantImage.onload = () => {
+  elephantReady = true;
+  console.log("ゾウの見本画像を読み込みました！");
+};
+
+function detectElephant() {
+  const video = document.getElementById("camera");
+
+  if (!video || video.readyState < 2 || !elephantReady) {
+    return;
+  }
+
+  if (typeof cv === "undefined" || !cv.Mat) {
+    document.getElementById("cameraStatus").textContent =
+      "画像認識ライブラリを読み込み中...";
+    return;
+  }
+
+  if (!elephantTemplate) {
+    const imageCanvas = document.createElement("canvas");
+    imageCanvas.width = elephantImage.naturalWidth;
+    imageCanvas.height = elephantImage.naturalHeight;
+
+    const imageContext = imageCanvas.getContext("2d");
+    imageContext.drawImage(elephantImage, 0, 0);
+
+    const imageData = imageContext.getImageData(
+      0, 0, imageCanvas.width, imageCanvas.height
+    );
+
+    const source = cv.matFromImageData(imageData);
+    elephantTemplate = new cv.Mat();
+    cv.cvtColor(source, elephantTemplate, cv.COLOR_RGBA2GRAY);
+    source.delete();
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const context = canvas.getContext("2d");
+  context.drawImage(video, 0, 0);
+
+  const frame = cv.matFromImageData(
+    context.getImageData(0, 0, canvas.width, canvas.height)
+  );
+
+  const gray = new cv.Mat();
+  cv.cvtColor(frame, gray, cv.COLOR_RGBA2GRAY);
+
+  const status = document.getElementById("cameraStatus");
+
+  if (
+    elephantTemplate.cols <= gray.cols &&
+    elephantTemplate.rows <= gray.rows
+  ) {
+    const result = new cv.Mat();
+    cv.matchTemplate(
+      gray, elephantTemplate, result, cv.TM_CCOEFF_NORMED
+    );
+
+    const minMax = cv.minMaxLoc(result);
+
+    if (minMax.maxVal > 0.75) {
+      status.textContent = "🐘 ゾウを見つけたよ！";
+    } else {
+      status.textContent = "ゾウを探しています...";
+    }
+
+    result.delete();
+  } else {
+    status.textContent = "ゾウの見本画像が大きすぎます";
+  }
+
+  frame.delete();
+  gray.delete();
 }
 
-// ゾウが画面に入ったときに実行されるテスト関数
-function onElephantOK() {
-  console.log("OK");
-  cameraStatus.textContent = "OK！（ゾウを検出しました）";
-  cameraStatus.style.color = "#2e7d32";
-  cameraStatus.style.fontWeight = "bold";
-
-  // 3D看板と連携する場合はここで表示する
-  // window.setSignVisible?.(true);
-}
 
 function startElephantDetection() {
-  if (isDetecting) return;
-  isDetecting = true;
-
-  const templateImg = document.getElementById("elephantTemplateImg");
-  const workCanvas = document.createElement("canvas");
-  const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
-
-  // 処理負荷を下げるため縮小サイズで判定する
-  const PROC_WIDTH = 240;
-
-  detectTimer = setInterval(() => {
-    if (!cvReady || !templateImg.complete || templateImg.naturalWidth === 0) return;
-    if (camera.readyState < 2) return;
-
-    const aspect = camera.videoHeight / camera.videoWidth;
-    const procHeight = Math.round(PROC_WIDTH * aspect);
-    workCanvas.width = PROC_WIDTH;
-    workCanvas.height = procHeight;
-
-    // 現在のカメラフレームをCanvasに描画
-    workCtx.drawImage(camera, 0, 0, PROC_WIDTH, procHeight);
-
-    let src = null;
-    let srcGray = null;
-    let tmpl = null;
-    let tmplGray = null;
-
-    try {
-      src = cv.imread(workCanvas);
-      srcGray = new cv.Mat();
-      cv.cvtColor(src, srcGray, cv.COLOR_RGBA2GRAY);
-
-      tmpl = cv.imread(templateImg);
-      tmplGray = new cv.Mat();
-      cv.cvtColor(tmpl, tmplGray, cv.COLOR_RGBA2GRAY);
-
-      // カメラとの距離の違いに対応するため複数スケールで探索
-      const scales = [0.25, 0.35, 0.5, 0.65];
-      let bestScore = 0;
-
-      for (const scale of scales) {
-        const w = Math.round(tmplGray.cols * scale);
-        const h = Math.round(tmplGray.rows * scale);
-        if (w < 20 || h < 20 || w >= srcGray.cols || h >= srcGray.rows) continue;
-
-        const resizedTmpl = new cv.Mat();
-        const result = new cv.Mat();
-        cv.resize(tmplGray, resizedTmpl, new cv.Size(w, h), 0, 0, cv.INTER_AREA);
-        cv.matchTemplate(srcGray, resizedTmpl, result, cv.TM_CCOEFF_NORMED);
-
-        const minMax = cv.minMaxLoc(result);
-        if (minMax.maxVal > bestScore) {
-          bestScore = minMax.maxVal;
-        }
-
-        resizedTmpl.delete();
-        result.delete();
-      }
-
-      // デバッグ用：現在のスコアを確認したい場合はコメント解除
-      // console.log("一致度:", bestScore.toFixed(2));
-
-      // 閾値（0.65〜0.75あたりで調整。テスト時は0.65が反応しやすいです）
-      if (bestScore >= 0.65) {
-        const now = Date.now();
-        // 1.5秒のクールダウンを入れて連続発火を防止
-        if (now - lastOkTime > 1500) {
-          lastOkTime = now;
-          onElephantOK();
-        }
-      }
-    } catch (err) {
-      console.error("検出エラー:", err);
-    } finally {
-      if (src) src.delete();
-      if (srcGray) srcGray.delete();
-      if (tmpl) tmpl.delete();
-      if (tmplGray) tmplGray.delete();
-    }
-  }, 300); // 0.3秒ごとに判定
+  if (detectionTimer) clearInterval(detectionTimer);
+  detectionTimer = setInterval(detectElephant, 500);
 }
 
-function stopElephantDetection() {
-  isDetecting = false;
-  if (detectTimer) {
-    clearInterval(detectTimer);
-    detectTimer = null;
-  }
-}
+ //初期表示画面
+    window.addEventListener("load", () => {
+      const container = document.getElementById("titleContainer");
+      const main = document.getElementById("mainContent");
+      if(!container || !main) return;
+
+      requestAnimationFrame(() => {
+        container.classList.add("is-visible");
+      });
+
+      setTimeout(() => {
+        container.classList.remove("is-visible");
+        container.classList.add("fade-out");
+
+        setTimeout(() => {
+          container.style.display = "none";
+          main.classList.add("is-shown");
+
+          setTimeout(() => {
+            main.classList.add("fade-in");
+          }, 50);
+        }, 850);
+      }, 2000);
+    });
 </script>
 
 <script type="importmap">
