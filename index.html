@@ -101,14 +101,33 @@
       display: block;
     }
 
-    #camera {
-      display: block;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      object-fit: cover;
-      border-radius: 8px;
-      background: #1b261f;
-    }
+.camera-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1b261f;
+}
+
+#camera,
+#modelOverlay,
+#grassOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#camera {
+  object-fit: cover;
+}
+
+#modelOverlay,
+#grassOverlay {
+  pointer-events: none;
+}
 
     #cameraStatus {
       font-size: 13px;
@@ -178,19 +197,6 @@
   margin: 20px auto;
   }
 
-  .camera-box {
-    position: relative;
-  }
-
-  #grassOverlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
   </style>
 
 <script>
@@ -225,8 +231,11 @@ document.head.appendChild(script);
     <p>ぬいぐるみの動物園</p>
 
     <div id="cameraBox" class="camera-box">
-    <video id="camera" autoplay playsinline muted></video>
-    <canvas id="grassOverlay"></canvas>
+      <div class="camera-stage">
+        <video id="camera" autoplay playsinline muted></video>
+        <canvas id="modelOverlay"></canvas>
+        <canvas id="grassOverlay"></canvas>
+    </div>
     <p id="cameraStatus">カメラを起動しています...</p>
     </div>
 
@@ -235,6 +244,14 @@ document.head.appendChild(script);
       <input type="checkbox" id="cameraToggle"/>
     </label>
   </div>
+
+  <div id="signPreview"></div>
+
+  <!-- テンプレート画像（画面には表示しない） -->
+<img id="elephantTemplateImg" src="./elephant_template.jpg" alt="" style="display:none;" />
+
+<!-- OpenCV.js の読み込み -->
+<script async src="https://docs.opencv.org/4.x/opencv.js" onload="onOpenCvReady();"></script>
 
   <div id="info">
       <h2>ゾウのエリアへようこそ！</h2>
@@ -272,9 +289,9 @@ cameraToggle.addEventListener("change", async () => {
       await camera.play();
 
       cameraStatus.textContent = "動物を映してみよう！";
-
+      window.showSignModel?.(); // ← 3Dモデルを表示・描画開始
       startElephantDetection();
-      startGrassAnimation();
+      if (typeof startGrassAnimation === "function") startGrassAnimation();
 
     } catch (error) {
 
@@ -299,8 +316,9 @@ cameraToggle.addEventListener("change", async () => {
     }
 
     camera.srcObject = null;
-    stopGrassAnimation();
-
+    camera.srcObject = null;
+window.hideSignModel?.(); // ← 3Dモデルの描画を停止
+if (typeof stopGrassAnimation === "function") stopGrassAnimation();
     if (detectionTimer) {
       clearInterval(detectionTimer);
       detectionTimer = null;
@@ -315,244 +333,231 @@ cameraToggle.addEventListener("change", async () => {
 
   </script>
   <script>
-  const elephantImage = new Image();
-  elephantImage.src = "elephant.jpg";
+let cvReady = false;
+let isDetecting = false;
+let detectTimer = null;
+let lastOkTime = 0;
 
-let elephantReady = false;
-let elephantTemplate = null;
-let matching = false;
-
-elephantImage.onload = () => {
-  elephantReady = true;
-  console.log("ゾウの見本画像を読み込みました！");
-};
-
-function detectElephant() {
-  const video = document.getElementById("camera");
-
-  if (!video || video.readyState < 2 || !elephantReady) {
-    return;
-  }
-
-  if (typeof cv === "undefined" || !cv.Mat) {
-    document.getElementById("cameraStatus").textContent =
-      "画像認識ライブラリを読み込み中...";
-    return;
-  }
-
-  if (!elephantTemplate) {
-    const imageCanvas = document.createElement("canvas");
-    imageCanvas.width = elephantImage.naturalWidth;
-    imageCanvas.height = elephantImage.naturalHeight;
-
-    const imageContext = imageCanvas.getContext("2d");
-    imageContext.drawImage(elephantImage, 0, 0);
-
-    const imageData = imageContext.getImageData(
-      0, 0, imageCanvas.width, imageCanvas.height
-    );
-
-    const source = cv.matFromImageData(imageData);
-    elephantTemplate = new cv.Mat();
-    cv.cvtColor(source, elephantTemplate, cv.COLOR_RGBA2GRAY);
-    source.delete();
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  const context = canvas.getContext("2d");
-  context.drawImage(video, 0, 0);
-
-  const frame = cv.matFromImageData(
-    context.getImageData(0, 0, canvas.width, canvas.height)
-  );
-
-  const gray = new cv.Mat();
-  cv.cvtColor(frame, gray, cv.COLOR_RGBA2GRAY);
-
-  const status = document.getElementById("cameraStatus");
-
-  if (
-    elephantTemplate.cols <= gray.cols &&
-    elephantTemplate.rows <= gray.rows
-  ) {
-    const result = new cv.Mat();
-    cv.matchTemplate(
-      gray, elephantTemplate, result, cv.TM_CCOEFF_NORMED
-    );
-
-    const minMax = cv.minMaxLoc(result);
-
-    if (minMax.maxVal > 0.75) {
-      status.textContent = "🐘 ゾウを見つけたよ！";
-    } else {
-      status.textContent = "ゾウを探しています...";
-    }
-
-    result.delete();
-  } else {
-    status.textContent = "ゾウの見本画像が大きすぎます";
-  }
-
-  frame.delete();
-  gray.delete();
+function onOpenCvReady() {
+  cvReady = true;
+  console.log("OpenCV.js 準備完了");
 }
 
+// ゾウが画面に入ったときに実行されるテスト関数
+function onElephantOK() {
+  console.log("OK");
+  cameraStatus.textContent = "OK！（ゾウを検出しました）";
+  cameraStatus.style.color = "#2e7d32";
+  cameraStatus.style.fontWeight = "bold";
+
+  // 3D看板と連携する場合はここで表示する
+  // window.setSignVisible?.(true);
+}
 
 function startElephantDetection() {
-  if (detectionTimer) clearInterval(detectionTimer);
-  detectionTimer = setInterval(detectElephant, 500);
-}
+  if (isDetecting) return;
+  isDetecting = true;
 
- //初期表示画面
-    window.addEventListener("load", () => {
-      const container = document.getElementById("titleContainer");
-      const main = document.getElementById("mainContent");
-      if(!container || !main) return;
+  const templateImg = document.getElementById("elephantTemplateImg");
+  const workCanvas = document.createElement("canvas");
+  const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
 
-      requestAnimationFrame(() => {
-        container.classList.add("is-visible");
-      });
+  // 処理負荷を下げるため縮小サイズで判定する
+  const PROC_WIDTH = 240;
 
-      setTimeout(() => {
-        container.classList.remove("is-visible");
-        container.classList.add("fade-out");
+  detectTimer = setInterval(() => {
+    if (!cvReady || !templateImg.complete || templateImg.naturalWidth === 0) return;
+    if (camera.readyState < 2) return;
 
-        setTimeout(() => {
-          container.style.display = "none";
-          main.classList.add("is-shown");
+    const aspect = camera.videoHeight / camera.videoWidth;
+    const procHeight = Math.round(PROC_WIDTH * aspect);
+    workCanvas.width = PROC_WIDTH;
+    workCanvas.height = procHeight;
 
-          setTimeout(() => {
-            main.classList.add("fade-in");
-          }, 50);
-        }, 850);
-      }, 2000);
-    });
-</script>
-<script>
-let grassAnimationId = null;
+    // 現在のカメラフレームをCanvasに描画
+    workCtx.drawImage(camera, 0, 0, PROC_WIDTH, procHeight);
 
-function startGrassAnimation() {
-  const canvas = document.getElementById("grassOverlay");
-  const ctx = canvas.getContext("2d");
+    let src = null;
+    let srcGray = null;
+    let tmpl = null;
+    let tmplGray = null;
 
-  if (grassAnimationId) {
-    cancelAnimationFrame(grassAnimationId);
-  }
+    try {
+      src = cv.imread(workCanvas);
+      srcGray = new cv.Mat();
+      cv.cvtColor(src, srcGray, cv.COLOR_RGBA2GRAY);
 
-  function drawGrass(time) {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    const dpr = window.devicePixelRatio || 1;
+      tmpl = cv.imread(templateImg);
+      tmplGray = new cv.Mat();
+      cv.cvtColor(tmpl, tmplGray, cv.COLOR_RGBA2GRAY);
 
-    if (!width || !height) {
-      grassAnimationId = requestAnimationFrame(drawGrass);
-      return;
-    }
+      // カメラとの距離の違いに対応するため複数スケールで探索
+      const scales = [0.25, 0.35, 0.5, 0.65];
+      let bestScore = 0;
 
-    if (
-      canvas.width !== Math.round(width * dpr) ||
-      canvas.height !== Math.round(height * dpr)
-    ) {
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-    }
+      for (const scale of scales) {
+        const w = Math.round(tmplGray.cols * scale);
+        const h = Math.round(tmplGray.rows * scale);
+        if (w < 20 || h < 20 || w >= srcGray.cols || h >= srcGray.rows) continue;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+        const resizedTmpl = new cv.Mat();
+        const result = new cv.Mat();
+        cv.resize(tmplGray, resizedTmpl, new cv.Size(w, h), 0, 0, cv.INTER_AREA);
+        cv.matchTemplate(srcGray, resizedTmpl, result, cv.TM_CCOEFF_NORMED);
 
-    // 草原の土台
-    ctx.beginPath();
-    ctx.ellipse(
-      width * 0.5,
-      height * 0.86,
-      width * 0.38,
-      height * 0.10,
-      0, 0, Math.PI * 2
-    );
+        const minMax = cv.minMaxLoc(result);
+        if (minMax.maxVal > bestScore) {
+          bestScore = minMax.maxVal;
+        }
 
-    const grassColor = ctx.createLinearGradient(
-      0, height * 0.76, 0, height
-    );
-
-    grassColor.addColorStop(0, "#b7dc83");
-    grassColor.addColorStop(1, "#669b50");
-
-    ctx.fillStyle = grassColor;
-    ctx.fill();
-
-    // 草の葉っぱ
-    for (let i = 0; i < 55; i++) {
-      const x = width * (0.15 + i * 0.013);
-      const y = height * (0.83 + Math.sin(i * 2) * 0.035);
-      const sway = Math.sin(time / 500 + i) * 5;
-
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(
-        x + sway,
-        y - 15,
-        x + sway + 3,
-        y - 25 - (i % 3) * 5
-      );
-
-      ctx.strokeStyle = i % 2 ? "#548d46" : "#83b95c";
-      ctx.lineWidth = 3;
-      ctx.lineCap = "round";
-      ctx.stroke();
-    }
-
-    // 小さなお花
-    const flowers = [
-      [0.28, 0.81],
-      [0.40, 0.87],
-      [0.62, 0.82],
-      [0.73, 0.86]
-    ];
-
-    flowers.forEach(([px, py], i) => {
-      const x = width * px;
-      const y = height * py;
-      const bob = Math.sin(time / 400 + i) * 2;
-
-      ctx.fillStyle = "#fff3c9";
-
-      for (let j = 0; j < 5; j++) {
-        const angle = j * Math.PI * 2 / 5;
-
-        ctx.beginPath();
-        ctx.arc(
-          x + Math.cos(angle) * 5,
-          y + bob + Math.sin(angle) * 5,
-          4, 0, Math.PI * 2
-        );
-        ctx.fill();
+        resizedTmpl.delete();
+        result.delete();
       }
 
-      ctx.beginPath();
-      ctx.arc(x, y + bob, 3, 0, Math.PI * 2);
-      ctx.fillStyle = "#f5bd55";
-      ctx.fill();
+      // デバッグ用：現在のスコアを確認したい場合はコメント解除
+      // console.log("一致度:", bestScore.toFixed(2));
+
+      // 閾値（0.65〜0.75あたりで調整。テスト時は0.65が反応しやすいです）
+      if (bestScore >= 0.65) {
+        const now = Date.now();
+        // 1.5秒のクールダウンを入れて連続発火を防止
+        if (now - lastOkTime > 1500) {
+          lastOkTime = now;
+          onElephantOK();
+        }
+      }
+    } catch (err) {
+      console.error("検出エラー:", err);
+    } finally {
+      if (src) src.delete();
+      if (srcGray) srcGray.delete();
+      if (tmpl) tmpl.delete();
+      if (tmplGray) tmplGray.delete();
+    }
+  }, 300); // 0.3秒ごとに判定
+}
+
+function stopElephantDetection() {
+  isDetecting = false;
+  if (detectTimer) {
+    clearInterval(detectTimer);
+    detectTimer = null;
+  }
+}
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+  import * as THREE from "three";
+  import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+  // index.html と同じ階層に置いた .glb のファイル名に変更してください
+  const MODEL_PATH = "./sign.glb";
+
+  const overlayCanvas = document.getElementById("modelOverlay");
+  const renderer = new THREE.WebGLRenderer({
+    canvas: overlayCanvas,
+    alpha: true,      // 背景を透過してカメラ映像を見せる
+    antialias: true
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+
+  const camera3D = new THREE.PerspectiveCamera(45, 3 / 4, 0.1, 100);
+  camera3D.position.set(0, 0, 4.5);
+
+  // PBRマテリアルを明るく表示するためのライト
+  const ambientLight = new THREE.AmbientLight(0xffffff, 1.6);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+  dirLight.position.set(2, 4, 5);
+  scene.add(dirLight);
+
+  let signModel = null;
+  let animFrameId = null;
+  let isCameraActive = false;
+
+  const loader = new GLTFLoader();
+  loader.load(
+    MODEL_PATH,
+    (gltf) => {
+      const rawModel = gltf.scene;
+
+      // モデルの正面（+X面）をカメラ側（+Z方向）へ向ける
+      rawModel.rotation.y = -Math.PI / 2;
+
+      // モデルの中心とサイズを自動調整
+      const box = new THREE.Box3().setFromObject(rawModel);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scale = 2.0 / maxDim; // 画面内での表示サイズ（大きくしたい場合は 2.0 を増やす）
+
+      rawModel.position.sub(center);
+
+      const wrapper = new THREE.Group();
+      wrapper.add(rawModel);
+      wrapper.scale.setScalar(scale);
+      // 画面内の表示位置（少し下に配置したい場合は y を -0.4 などに調整）
+      wrapper.position.set(0, -0.2, 0);
+
+      signModel = wrapper;
+      scene.add(signModel);
+    },
+    undefined,
+    (error) => {
+      console.error("3Dモデルの読み込みに失敗しました:", error);
+    }
+  );
+
+  function resizeModelRenderer() {
+    const width = overlayCanvas.clientWidth;
+    const height = overlayCanvas.clientHeight;
+    if (width === 0 || height === 0) return;
+
+    renderer.setSize(width, height, false);
+    camera3D.aspect = width / height;
+    camera3D.updateProjectionMatrix();
+  }
+
+  function renderLoop() {
+    if (!isCameraActive) return;
+    animFrameId = requestAnimationFrame(renderLoop);
+    renderer.render(scene, camera3D);
+  }
+
+  window.showSignModel = () => {
+    isCameraActive = true;
+    // display: none 解除直後にサイズを再計算する
+    requestAnimationFrame(() => {
+      resizeModelRenderer();
+      if (!animFrameId) renderLoop();
     });
+  };
 
-    grassAnimationId = requestAnimationFrame(drawGrass);
-  }
+  window.hideSignModel = () => {
+    isCameraActive = false;
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+    renderer.clear();
+  };
 
-  drawGrass(0);
-}
-
-function stopGrassAnimation() {
-  if (grassAnimationId) {
-    cancelAnimationFrame(grassAnimationId);
-    grassAnimationId = null;
-  }
-
-  const canvas = document.getElementById("grassOverlay");
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-}
+  window.addEventListener("resize", () => {
+    if (isCameraActive) resizeModelRenderer();
+  });
 </script>
 
 </body>
