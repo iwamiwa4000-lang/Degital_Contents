@@ -199,27 +199,12 @@
 
   </style>
 
-<script>
-var cvReady = false;
+<script
+  async
+  src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js"
+  onerror="document.getElementById('cameraStatus').textContent = 'ライブラリのダウンロードに失敗しました';"
+></script>
 
-var script = document.createElement("script");
-script.src = "https://docs.opencv.org/4.13.0/opencv.js";
-
-script.onload = function() {
-  cv.onRuntimeInitialized = function() {
-    cvReady = true;
-    console.log("OpenCV準備完了！");
-    document.getElementById("cameraStatus").textContent =
-      "画像認識の準備ができたよ！";
-  };
-};
-
-script.onerror = function() {
-  console.log("OpenCVの読み込みに失敗しました");
-};
-
-document.head.appendChild(script);
-</script>
 </head>
 <body>
   <div id = "titleContainer">
@@ -284,6 +269,28 @@ cameraToggle.addEventListener("change", async () => {
 
       cameraStatus.textContent = "動物を映してみよう！";
       window.showSignModel?.(); // ← 3Dモデルを表示・描画開始
+
+      let cvReady = false;
+
+function waitForOpenCv(callback) {
+  const statusEl = document.getElementById("cameraStatus");
+
+  const checkTimer = setInterval(() => {
+    // cv オブジェクトと cv.Mat が初期化されたか確認
+    if (typeof cv !== "undefined" && typeof cv.Mat === "function") {
+      clearInterval(checkTimer);
+      cvReady = true;
+      console.log("OpenCV.js 初期化完了");
+      if (statusEl) {
+        statusEl.textContent = "準備完了！動物を映してみよう";
+      }
+      if (typeof callback === "function") callback();
+    }
+  }, 200);
+}
+
+// ページ読み込み時に監視を開始
+waitForOpenCv();
       startElephantDetection();
       if (typeof startGrassAnimation === "function") startGrassAnimation();
 
