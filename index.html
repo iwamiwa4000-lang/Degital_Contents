@@ -317,80 +317,98 @@
   <script>
     const TM_MODEL_DIR = "./tm-elephant-model/";
 
-    let tmModel = null;
-    let isDetecting = false;
-    let detectTimer = null;
-    let hitStreak = 0;
+let tmModel = null;
+let modelLoadError = "";
+let isDetecting = false;
+let detectTimer = null;
+let hitStreak = 0;
 
-    // 1. ページ読み込み時に学習モデルをロード
-    async function loadElephantModel() {
-      const statusEl = document.getElementById("cameraStatus");
-      try {
-        const modelURL = TM_MODEL_DIR + "model.json";
-        const metadataURL = TM_MODEL_DIR + "metadata.json";
-        tmModel = await tmImage.load(modelURL, metadataURL);
-        console.log("Teachable Machine モデル読み込み完了");
-        if (statusEl) {
-          statusEl.textContent = "準備完了！動物を映してみよう";
+// 1. ページ読み込み時に学習モデルをロード
+async function loadElephantModel() {
+  const statusEl = document.getElementById("cameraStatus");
+  try {
+    const modelURL = TM_MODEL_DIR + "model.json";
+    const metadataURL = TM_MODEL_DIR + "metadata.json";
+    tmModel = await tmImage.load(modelURL, metadataURL);
+    modelLoadError = "";
+    if (statusEl) {
+      statusEl.textContent = "準備完了！動物を映してみよう";
+    }
+  } catch (err) {
+    console.error("モデルの読み込みに失敗しました:", err);
+    modelLoadError = "モデル読込失敗：ローカルサーバー経由で開いているか、フォルダ名を確認してください";
+    if (statusEl) {
+      statusEl.textContent = modelLoadError;
+      statusEl.style.color = "#c62828";
+    }
+  }
+}
+
+// 2. ゾウが画面に入ったときに実行されるテスト関数
+function onElephantOK() {
+  console.log("OK");
+  cameraStatus.textContent = "OK！（ゾウを検出しました）";
+  cameraStatus.style.color = "#2e7d32";
+  cameraStatus.style.fontWeight = "bold";
+}
+
+// 3. カメラ起動時に呼び出す検出ループ
+function startElephantDetection() {
+  if (isDetecting) return;
+  isDetecting = true;
+  hitStreak = 0;
+
+  detectTimer = setInterval(async () => {
+    if (modelLoadError) {
+      cameraStatus.textContent = modelLoadError;
+      cameraStatus.style.color = "#c62828";
+      return;
+    }
+    if (!tmModel) {
+      cameraStatus.textContent = "AIモデルを読み込み中です...";
+      return;
+    }
+    if (camera.readyState < 2 || camera.videoWidth === 0) return;
+
+    try {
+      // 第2引数を true にして PC Webカメラの左右反転（Teachable Machineと同じ向き）に合わせる
+      const predictions = await tmModel.predict(camera, true);
+
+      const elephantPred =
+        predictions.find((p) => p.className.toLowerCase().includes("elephant")) ||
+        predictions[0];
+
+      const score = elephantPred ? elephantPred.probability : 0;
+      const label = elephantPred ? elephantPred.className : "不明";
+
+      if (score >= 0.80) {
+        hitStreak++;
+        if (hitStreak >= 2) {
+          onElephantOK();
         }
-      } catch (err) {
-        console.error("モデルの読み込みに失敗しました:", err);
-        if (statusEl) {
-          statusEl.textContent = "モデルの読み込みに失敗しました（パスを確認してください）";
-        }
+      } else {
+        hitStreak = 0;
+        cameraStatus.style.color = "";
+        cameraStatus.style.fontWeight = "";
+        cameraStatus.textContent = `動物を映してみよう（${label}: ${Math.round(score * 100)}%）`;
       }
+    } catch (err) {
+      cameraStatus.textContent = `判定エラー: ${err.message}`;
     }
+  }, 250);
+}
 
-    // 2. ゾウが画面に入ったときに実行されるテスト関数
-    function onElephantOK() {
-      console.log("OK");
-      cameraStatus.textContent = "OK！（ゾウを検出しました）";
-      cameraStatus.style.color = "#2e7d32";
-      cameraStatus.style.fontWeight = "bold";
-    }
+// 4. カメラ停止時に呼び出す停止処理
+function stopElephantDetection() {
+  isDetecting = false;
+  hitStreak = 0;
+  if (detectTimer) {
+    clearInterval(detectTimer);
+    detectTimer = null;
+  }
+}
 
-    // 3. カメラ起動時に呼び出す検出ループ
-    function startElephantDetection() {
-      if (isDetecting) return;
-      isDetecting = true;
-      hitStreak = 0;
-
-      detectTimer = setInterval(async () => {
-        if (!tmModel || camera.readyState < 2) return;
-
-        try {
-          const predictions = await tmModel.predict(camera);
-          const elephantPred = predictions.find((p) => p.className === "elephant");
-          const score = elephantPred ? elephantPred.probability : 0;
-
-          if (score >= 0.85) {
-            hitStreak++;
-            if (hitStreak >= 2) {
-              onElephantOK();
-            }
-          } else {
-            hitStreak = 0;
-            cameraStatus.style.color = "";
-            cameraStatus.style.fontWeight = "";
-            cameraStatus.textContent = `動物を映してみよう（ゾウ認識率: ${Math.round(score * 100)}%）`;
-          }
-        } catch (err) {
-          console.error("推論エラー:", err);
-        }
-      }, 250);
-    }
-
-    // 4. カメラ停止時に呼び出す停止処理
-    function stopElephantDetection() {
-      isDetecting = false;
-      hitStreak = 0;
-      if (detectTimer) {
-        clearInterval(detectTimer);
-        detectTimer = null;
-      }
-    }
-
-    loadElephantModel();
+loadElephantModel();
   </script>
 
   <script type="importmap">
