@@ -20,10 +20,10 @@
       left: 0;
       width: 100%;
       height: 100dvh;
-      background: #e2edd5; /* 背景布になじむ色 */
+      background: #e2edd5;
       z-index: 9999;
       opacity: 0;
-      transition: opacity 0.8s ease; /* ふわっとフェード */
+      transition: opacity 0.8s ease;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -33,15 +33,15 @@
     #titleImage {
       width: 100%;
       height: 100%;
-      object-fit: cover; /* 画面いっぱいに敷き詰める */
+      object-fit: cover;
     }
 
-    #titleText{
+    #titleText {
       width: 70%;
       height: 1%;
     }
 
-    #titleContainer.is-visible{
+    #titleContainer.is-visible {
       opacity: 1;
     }
 
@@ -50,19 +50,19 @@
       pointer-events: none;
     }
 
-    #mainContent{
+    #mainContent {
       display: none;
-      padding: 24px 16px; 
+      padding: 24px 16px;
       opacity: 0;
       transform: translateX(10px);
       transition: opacity 1.0s ease-out, transform 1.0s ease-out;
     }
 
-    #mainContent.is-shown{
+    #mainContent.is-shown {
       display: block;
     }
 
-    #mainContent.fade-in{
+    #mainContent.fade-in {
       opacity: 1;
       transform: translateX(0);
     }
@@ -91,43 +91,43 @@
       margin-top: 20px;
       line-height: 1.8;
     }
-    
+
     .camera-box {
       display: none;
       width: 100%;
     }
 
-    .camera-box.is-active{
+    .camera-box.is-active {
       display: block;
     }
 
-.camera-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #1b261f;
-}
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1b261f;
+    }
 
-#camera,
-#modelOverlay,
-#grassOverlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
+    #camera,
+    #modelOverlay,
+    #grassOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
 
-#camera {
-  object-fit: cover;
-}
+    #camera {
+      object-fit: cover;
+    }
 
-#modelOverlay,
-#grassOverlay {
-  pointer-events: none;
-}
+    #modelOverlay,
+    #grassOverlay {
+      pointer-events: none;
+    }
 
     #cameraStatus {
       font-size: 13px;
@@ -136,83 +136,77 @@
     }
 
     .toggle-button-4 {
-    display: flex;
-    align-items: center;
-    position: relative;
-    border-radius: 12px;
-    width: 100px;
-    height: 50px;
-    border-radius: 50px;
-    box-sizing: content-box;
-    background-color: #8beed633;
-    cursor: pointer;
-    transition: background-color .4s;
-  }
+      display: flex;
+      align-items: center;
+      position: relative;
+      width: 100px;
+      height: 50px;
+      border-radius: 50px;
+      box-sizing: content-box;
+      background-color: #8beed633;
+      cursor: pointer;
+      transition: background-color .4s;
+    }
 
-  .toggle-button-4:has(:checked) {
-    background-color: #6d5c5433;
-  }
+    .toggle-button-4:has(:checked) {
+      background-color: #6d5c5433;
+    }
 
-  .toggle-button-4::before {
-    position: absolute;
-    left: 5px;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background-color: #9deaaa;
-    content: '';
-    transition: left .4s;
-  }
+    .toggle-button-4::before {
+      position: absolute;
+      left: 5px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: #9deaaa;
+      content: '';
+      transition: left .4s;
+    }
 
-  .toggle-button-4:has(:checked)::before {
-    left: 50px;
-    background-color: #6d5c54;
-  }
+    .toggle-button-4:has(:checked)::before {
+      left: 50px;
+      background-color: #6d5c54;
+    }
 
-  .toggle-button-4::after {
-    position: absolute;
-    left: 26px;
-    transform: translateX(-50%);
-    color: #fff;
-    font-weight: 600;
-    font-size: .9em;
-    content: 'On';
-    transition: left .4s;
-  }
+    .toggle-button-4::after {
+      position: absolute;
+      left: 26px;
+      transform: translateX(-50%);
+      color: #fff;
+      font-weight: 600;
+      font-size: .9em;
+      content: 'On';
+      transition: left .4s;
+    }
 
-  .toggle-button-4:has(:checked)::after {
-    left: 71px;
-    content: 'Off';
-  }
+    .toggle-button-4:has(:checked)::after {
+      left: 71px;
+      content: 'Off';
+    }
 
-  .toggle-button-4 input {
-    display: none;
-  }
+    .toggle-button-4 input {
+      display: none;
+    }
 
-  .toggle-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  margin: 20px auto;
-  }
-
+    .toggle-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      margin: 20px auto;
+    }
   </style>
 
-<script
-  async
-  src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.3/dist/opencv.js"
-  onerror="document.getElementById('cameraStatus').textContent = 'ライブラリのダウンロードに失敗しました';"
-></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
 </head>
 <body>
-  <div id = "titleContainer">
-    <img id="titleImage" src="titleimage.jpeg" alt = "stuffed zoo">
-    </div>
+  <div id="titleContainer">
+    <img id="titleImage" src="titleimage.jpeg" alt="stuffed zoo">
+  </div>
 
   <div id="mainContent">
-    <img id="titleText" src="titletext.jpeg" alt = "stuffed zoo">
+    <img id="titleText" src="titletext.jpeg" alt="stuffed zoo">
     <p>ぬいぐるみの動物園</p>
 
     <div id="cameraBox" class="camera-box">
@@ -220,350 +214,290 @@
         <video id="camera" autoplay playsinline muted></video>
         <canvas id="modelOverlay"></canvas>
         <canvas id="grassOverlay"></canvas>
+      </div>
+      <p id="cameraStatus">カメラを起動しています...</p>
     </div>
-    <p id="cameraStatus">カメラを起動しています...</p>
+
+    <div class="toggle-container">
+      <label class="toggle-button-4">
+        <input type="checkbox" id="cameraToggle"/>
+      </label>
     </div>
 
-  <div class="toggle-container">
-    <label class="toggle-button-4">
-      <input type="checkbox" id="cameraToggle"/>
-    </label>
-  </div>
+    <div id="signPreview"></div>
 
-  <div id="signPreview"></div>
-
-  <div id="info">
+    <div id="info">
       <h2>ゾウのエリアへようこそ！</h2>
     </div>
-  </main>
+  </div>
 
-  
   <script>
-const cameraBox = document.getElementById("cameraBox");
-const camera = document.getElementById("camera");
-const cameraStatus = document.getElementById("cameraStatus");
-const cameraToggle = document.getElementById("cameraToggle");
-
-let cameraStream = null;
-let detectionTimer = null;
-
-cameraToggle.addEventListener("change", async () => {
-
-  // トグルがONになったとき
-  if (cameraToggle.checked) {
-
-    try {
-      cameraStatus.textContent = "カメラを起動しています...";
-      cameraBox.classList.add("is-active");
-
-      cameraStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "environment"
-        },
-        audio: false
-      });
-
-      camera.srcObject = cameraStream;
-
-      await camera.play();
-
-      cameraStatus.textContent = "動物を映してみよう！";
-      window.showSignModel?.(); // ← 3Dモデルを表示・描画開始
-
-      let cvReady = false;
-
-function waitForOpenCv(callback) {
-  const statusEl = document.getElementById("cameraStatus");
-
-  const checkTimer = setInterval(() => {
-    // cv オブジェクトと cv.Mat が初期化されたか確認
-    if (typeof cv !== "undefined" && typeof cv.Mat === "function") {
-      clearInterval(checkTimer);
-      cvReady = true;
-      console.log("OpenCV.js 初期化完了");
-      if (statusEl) {
-        statusEl.textContent = "準備完了！動物を映してみよう";
-      }
-      if (typeof callback === "function") callback();
-    }
-  }, 200);
-}
-
-// ページ読み込み時に監視を開始
-waitForOpenCv();
-      startElephantDetection();
-      if (typeof startGrassAnimation === "function") startGrassAnimation();
-
-    } catch (error) {
-
-      console.error("カメラエラー:", error);
-
-      cameraStatus.textContent =
-        "カメラを起動できません。許可設定を確認してね。";
-
-      cameraToggle.checked = false;
-      cameraBox.classList.remove("is-active");
-
-      cameraStream = null;
-    }
-
-  } else {
-
-    // トグルがOFFになったとき
-
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      cameraStream = null;
-    }
-
-    camera.srcObject = null;
-    camera.srcObject = null;
-window.hideSignModel?.(); // ← 3Dモデルの描画を停止
-if (typeof stopGrassAnimation === "function") stopGrassAnimation();
-    if (detectionTimer) {
-      clearInterval(detectionTimer);
-      detectionTimer = null;
-    }
-
-    cameraBox.classList.remove("is-active");
-
-    cameraStatus.textContent = "カメラを停止しました。";
-  }
-
-});
-
-  </script>
-  <script>
-  const elephantImage = new Image();
-  elephantImage.src = "elephant.jpg";
-
-let elephantReady = false;
-let elephantTemplate = null;
-let matching = false;
-
-elephantImage.onload = () => {
-  elephantReady = true;
-  console.log("ゾウの見本画像を読み込みました！");
-};
-
-function detectElephant() {
-  const video = document.getElementById("camera");
-
-  if (!video || video.readyState < 2 || !elephantReady) {
-    return;
-  }
-
-  if (typeof cv === "undefined" || !cv.Mat) {
-    document.getElementById("cameraStatus").textContent =
-      "画像認識ライブラリを読み込み中...";
-    return;
-  }
-
-  if (!elephantTemplate) {
-    const imageCanvas = document.createElement("canvas");
-    imageCanvas.width = elephantImage.naturalWidth;
-    imageCanvas.height = elephantImage.naturalHeight;
-
-    const imageContext = imageCanvas.getContext("2d");
-    imageContext.drawImage(elephantImage, 0, 0);
-
-    const imageData = imageContext.getImageData(
-      0, 0, imageCanvas.width, imageCanvas.height
-    );
-
-    const source = cv.matFromImageData(imageData);
-    elephantTemplate = new cv.Mat();
-    cv.cvtColor(source, elephantTemplate, cv.COLOR_RGBA2GRAY);
-    source.delete();
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  const context = canvas.getContext("2d");
-  context.drawImage(video, 0, 0);
-
-  const frame = cv.matFromImageData(
-    context.getImageData(0, 0, canvas.width, canvas.height)
-  );
-
-  const gray = new cv.Mat();
-  cv.cvtColor(frame, gray, cv.COLOR_RGBA2GRAY);
-
-  const status = document.getElementById("cameraStatus");
-
-  if (
-    elephantTemplate.cols <= gray.cols &&
-    elephantTemplate.rows <= gray.rows
-  ) {
-    const result = new cv.Mat();
-    cv.matchTemplate(
-      gray, elephantTemplate, result, cv.TM_CCOEFF_NORMED
-    );
-
-    const minMax = cv.minMaxLoc(result);
-
-    if (minMax.maxVal > 0.75) {
-      status.textContent = "🐘 ゾウを見つけたよ！";
-    } else {
-      status.textContent = "ゾウを探しています...";
-    }
-
-    result.delete();
-  } else {
-    status.textContent = "ゾウの見本画像が大きすぎます";
-  }
-
-  frame.delete();
-  gray.delete();
-}
-
-
-function startElephantDetection() {
-  if (detectionTimer) clearInterval(detectionTimer);
-  detectionTimer = setInterval(detectElephant, 500);
-}
-
- //初期表示画面
-    window.addEventListener("load", () => {
-      const container = document.getElementById("titleContainer");
-      const main = document.getElementById("mainContent");
-      if(!container || !main) return;
+    // タイトル画面からメイン画面への切り替え処理
+    window.addEventListener("DOMContentLoaded", () => {
+      const titleContainer = document.getElementById("titleContainer");
+      const mainContent = document.getElementById("mainContent");
 
       requestAnimationFrame(() => {
-        container.classList.add("is-visible");
+        titleContainer.classList.add("is-visible");
       });
 
       setTimeout(() => {
-        container.classList.remove("is-visible");
-        container.classList.add("fade-out");
+        titleContainer.classList.add("fade-out");
+        mainContent.classList.add("is-shown");
+
+        requestAnimationFrame(() => {
+          mainContent.classList.add("fade-in");
+        });
 
         setTimeout(() => {
-          container.style.display = "none";
-          main.classList.add("is-shown");
-
-          setTimeout(() => {
-            main.classList.add("fade-in");
-          }, 50);
-        }, 850);
-      }, 2000);
+          titleContainer.style.display = "none";
+        }, 800);
+      }, 1800);
     });
-</script>
+  </script>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
-  }
-}
-</script>
+  <script>
+    const cameraBox = document.getElementById("cameraBox");
+    const camera = document.getElementById("camera");
+    const cameraStatus = document.getElementById("cameraStatus");
+    const cameraToggle = document.getElementById("cameraToggle");
 
-<script type="module">
-  import * as THREE from "three";
-  import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    let cameraStream = null;
 
-  // index.html と同じ階層に置いた .glb のファイル名に変更してください
-  const MODEL_PATH = "./sign.glb";
+    cameraToggle.addEventListener("change", async () => {
+      // トグルがONになったとき
+      if (cameraToggle.checked) {
+        try {
+          cameraStatus.textContent = "カメラを起動しています...";
+          cameraBox.classList.add("is-active");
 
-  const overlayCanvas = document.getElementById("modelOverlay");
-  const renderer = new THREE.WebGLRenderer({
-    canvas: overlayCanvas,
-    alpha: true,      // 背景を透過してカメラ映像を見せる
-    antialias: true
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: "environment"
+            },
+            audio: false
+          });
 
-  const scene = new THREE.Scene();
+          camera.srcObject = cameraStream;
+          await camera.play();
 
-  const camera3D = new THREE.PerspectiveCamera(45, 3 / 4, 0.1, 100);
-  camera3D.position.set(0, 0, 4.5);
+          cameraStatus.textContent = "動物を映してみよう！";
+          window.showSignModel?.();
+          startElephantDetection();
+          if (typeof startGrassAnimation === "function") startGrassAnimation();
 
-  // PBRマテリアルを明るく表示するためのライト
-  const ambientLight = new THREE.AmbientLight(0xffffff, 1.6);
-  scene.add(ambientLight);
+        } catch (error) {
+          console.error("カメラエラー:", error);
+          cameraStatus.textContent = "カメラを起動できません。許可設定を確認してね。";
+          cameraToggle.checked = false;
+          cameraBox.classList.remove("is-active");
+          cameraStream = null;
+        }
 
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
-  dirLight.position.set(2, 4, 5);
-  scene.add(dirLight);
+      } else {
+        // トグルがOFFになったとき
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(track => track.stop());
+          cameraStream = null;
+        }
 
-  let signModel = null;
-  let animFrameId = null;
-  let isCameraActive = false;
+        camera.srcObject = null;
+        window.hideSignModel?.();
+        stopElephantDetection();
+        if (typeof stopGrassAnimation === "function") stopGrassAnimation();
 
-  const loader = new GLTFLoader();
-  loader.load(
-    MODEL_PATH,
-    (gltf) => {
-      const rawModel = gltf.scene;
-
-      // モデルの正面（+X面）をカメラ側（+Z方向）へ向ける
-      rawModel.rotation.y = -Math.PI / 2;
-
-      // モデルの中心とサイズを自動調整
-      const box = new THREE.Box3().setFromObject(rawModel);
-      const center = box.getCenter(new THREE.Vector3());
-      const size = box.getSize(new THREE.Vector3());
-      const maxDim = Math.max(size.x, size.y, size.z);
-      const scale = 2.0 / maxDim; // 画面内での表示サイズ（大きくしたい場合は 2.0 を増やす）
-
-      rawModel.position.sub(center);
-
-      const wrapper = new THREE.Group();
-      wrapper.add(rawModel);
-      wrapper.scale.setScalar(scale);
-      // 画面内の表示位置（少し下に配置したい場合は y を -0.4 などに調整）
-      wrapper.position.set(0, -0.2, 0);
-
-      signModel = wrapper;
-      scene.add(signModel);
-    },
-    undefined,
-    (error) => {
-      console.error("3Dモデルの読み込みに失敗しました:", error);
-    }
-  );
-
-  function resizeModelRenderer() {
-    const width = overlayCanvas.clientWidth;
-    const height = overlayCanvas.clientHeight;
-    if (width === 0 || height === 0) return;
-
-    renderer.setSize(width, height, false);
-    camera3D.aspect = width / height;
-    camera3D.updateProjectionMatrix();
-  }
-
-  function renderLoop() {
-    if (!isCameraActive) return;
-    animFrameId = requestAnimationFrame(renderLoop);
-    renderer.render(scene, camera3D);
-  }
-
-  window.showSignModel = () => {
-    isCameraActive = true;
-    // display: none 解除直後にサイズを再計算する
-    requestAnimationFrame(() => {
-      resizeModelRenderer();
-      if (!animFrameId) renderLoop();
+        cameraBox.classList.remove("is-active");
+        cameraStatus.style.color = "";
+        cameraStatus.style.fontWeight = "";
+        cameraStatus.textContent = "カメラを停止しました。";
+      }
     });
-  };
+  </script>
 
-  window.hideSignModel = () => {
-    isCameraActive = false;
-    if (animFrameId) {
-      cancelAnimationFrame(animFrameId);
-      animFrameId = null;
+  <script>
+    const TM_MODEL_DIR = "./tm-elephant-model/";
+
+    let tmModel = null;
+    let isDetecting = false;
+    let detectTimer = null;
+    let hitStreak = 0;
+
+    // 1. ページ読み込み時に学習モデルをロード
+    async function loadElephantModel() {
+      const statusEl = document.getElementById("cameraStatus");
+      try {
+        const modelURL = TM_MODEL_DIR + "model.json";
+        const metadataURL = TM_MODEL_DIR + "metadata.json";
+        tmModel = await tmImage.load(modelURL, metadataURL);
+        console.log("Teachable Machine モデル読み込み完了");
+        if (statusEl) {
+          statusEl.textContent = "準備完了！動物を映してみよう";
+        }
+      } catch (err) {
+        console.error("モデルの読み込みに失敗しました:", err);
+        if (statusEl) {
+          statusEl.textContent = "モデルの読み込みに失敗しました（パスを確認してください）";
+        }
+      }
     }
-    renderer.clear();
-  };
 
-  window.addEventListener("resize", () => {
-    if (isCameraActive) resizeModelRenderer();
-  });
-</script>
+    // 2. ゾウが画面に入ったときに実行されるテスト関数
+    function onElephantOK() {
+      console.log("OK");
+      cameraStatus.textContent = "OK！（ゾウを検出しました）";
+      cameraStatus.style.color = "#2e7d32";
+      cameraStatus.style.fontWeight = "bold";
+    }
 
+    // 3. カメラ起動時に呼び出す検出ループ
+    function startElephantDetection() {
+      if (isDetecting) return;
+      isDetecting = true;
+      hitStreak = 0;
+
+      detectTimer = setInterval(async () => {
+        if (!tmModel || camera.readyState < 2) return;
+
+        try {
+          const predictions = await tmModel.predict(camera);
+          const elephantPred = predictions.find((p) => p.className === "elephant");
+          const score = elephantPred ? elephantPred.probability : 0;
+
+          if (score >= 0.85) {
+            hitStreak++;
+            if (hitStreak >= 2) {
+              onElephantOK();
+            }
+          } else {
+            hitStreak = 0;
+            cameraStatus.style.color = "";
+            cameraStatus.style.fontWeight = "";
+            cameraStatus.textContent = `動物を映してみよう（ゾウ認識率: ${Math.round(score * 100)}%）`;
+          }
+        } catch (err) {
+          console.error("推論エラー:", err);
+        }
+      }, 250);
+    }
+
+    // 4. カメラ停止時に呼び出す停止処理
+    function stopElephantDetection() {
+      isDetecting = false;
+      hitStreak = 0;
+      if (detectTimer) {
+        clearInterval(detectTimer);
+        detectTimer = null;
+      }
+    }
+
+    loadElephantModel();
+  </script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+    const MODEL_PATH = "./sign.glb";
+
+    const overlayCanvas = document.getElementById("modelOverlay");
+    const renderer = new THREE.WebGLRenderer({
+      canvas: overlayCanvas,
+      alpha: true,
+      antialias: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+
+    const camera3D = new THREE.PerspectiveCamera(45, 3 / 4, 0.1, 100);
+    camera3D.position.set(0, 0, 4.5);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.6);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    dirLight.position.set(2, 4, 5);
+    scene.add(dirLight);
+
+    let signModel = null;
+    let animFrameId = null;
+    let isCameraActive = false;
+
+    const loader = new GLTFLoader();
+    loader.load(
+      MODEL_PATH,
+      (gltf) => {
+        const rawModel = gltf.scene;
+        rawModel.rotation.y = -Math.PI / 2;
+
+        const box = new THREE.Box3().setFromObject(rawModel);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const scale = 2.0 / maxDim;
+
+        rawModel.position.sub(center);
+
+        const wrapper = new THREE.Group();
+        wrapper.add(rawModel);
+        wrapper.scale.setScalar(scale);
+        wrapper.position.set(0, -0.2, 0);
+
+        signModel = wrapper;
+        scene.add(signModel);
+      },
+      undefined,
+      (error) => {
+        console.error("3Dモデルの読み込みに失敗しました:", error);
+      }
+    );
+
+    function resizeModelRenderer() {
+      const width = overlayCanvas.clientWidth;
+      const height = overlayCanvas.clientHeight;
+      if (width === 0 || height === 0) return;
+
+      renderer.setSize(width, height, false);
+      camera3D.aspect = width / height;
+      camera3D.updateProjectionMatrix();
+    }
+
+    function renderLoop() {
+      if (!isCameraActive) return;
+      animFrameId = requestAnimationFrame(renderLoop);
+      renderer.render(scene, camera3D);
+    }
+
+    window.showSignModel = () => {
+      isCameraActive = true;
+      requestAnimationFrame(() => {
+        resizeModelRenderer();
+        if (!animFrameId) renderLoop();
+      });
+    };
+
+    window.hideSignModel = () => {
+      isCameraActive = false;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      renderer.clear();
+    };
+
+    window.addEventListener("resize", () => {
+      if (isCameraActive) resizeModelRenderer();
+    });
+  </script>
 </body>
 </html>
