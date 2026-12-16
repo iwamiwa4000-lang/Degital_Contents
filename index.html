@@ -327,107 +327,18 @@ let modelLoadError = "";
 let isDetecting = false;
 let detectTimer = null;
 let hitStreak = 0;
-
-// 1. ページ読み込み時に学習モデルをロード
-async function loadElephantModel() {
-  const statusEl = document.getElementById("cameraStatus");
-  try {
-    const modelURL = TM_MODEL_DIR + "model.json";
-    const metadataURL = TM_MODEL_DIR + "metadata.json";
-    tmModel = await tmImage.load(modelURL, metadataURL);
-    modelLoadError = "";
-    if (statusEl) {
-      statusEl.textContent = "準備完了！動物を映してみよう";
-    }
-  } catch (err) {
-    console.error("モデルの読み込みに失敗しました:", err);
-    modelLoadError = "モデル読込失敗：ローカルサーバー経由で開いているか、フォルダ名を確認してください";
-    if (statusEl) {
-      statusEl.textContent = modelLoadError;
-      statusEl.style.color = "#c62828";
-    }
-  }
-}
-
-// 2. ゾウが画面に入ったときに実行されるテスト関数
-function onElephantOK() {
-  console.log("OK");
-  cameraStatus.textContent = "OK！（ゾウを検出しました）";
-  cameraStatus.style.color = "#2e7d32";
-  cameraStatus.style.fontWeight = "bold";
-  window.startButterflies?.();
-}
-
-// 3. カメラ起動時に呼び出す検出ループ
-function startElephantDetection() {
-  if (isDetecting) return;
-  isDetecting = true;
-  hitStreak = 0;
-
-  detectTimer = setInterval(async () => {
-    if (modelLoadError) {
-      cameraStatus.textContent = modelLoadError;
-      cameraStatus.style.color = "#c62828";
-      return;
-    }
-    if (!tmModel) {
-      cameraStatus.textContent = "AIモデルを読み込み中です...";
-      return;
-    }
-    if (camera.readyState < 2 || camera.videoWidth === 0) return;
-
-    try {
-      // 第2引数を true にして PC Webカメラの左右反転（Teachable Machineと同じ向き）に合わせる
-      const predictions = await tmModel.predict(camera, true);
-
-      const elephantPred =
-        predictions.find((p) => p.className.toLowerCase().includes("elephant")) ||
-        predictions[0];
-
-      const score = elephantPred ? elephantPred.probability : 0;
-      const label = elephantPred ? elephantPred.className : "不明";
-if (score >= 0.80) {
-  hitStreak++;
-  if (hitStreak >= 2) {
-    onElephantOK();
-    const pos = getElephantPosition(camera, document.querySelector(".camera-stage"));
-    window.set3DButterflyTarget?.(true, pos);
-  }
-} else {
-  hitStreak = 0;
-  cameraStatus.style.color = "";
-  cameraStatus.style.fontWeight = "";
-  cameraStatus.textContent = `動物を映してみよう（${label}: ${Math.round(score * 100)}%）`;
-  window.set3DButterflyTarget?.(false, null);
-}
-    } catch (err) {
-      cameraStatus.textContent = `判定エラー: ${err.message}`;
-    }
-  }, 250);
-}
-
-// 4. カメラ停止時に呼び出す停止処理
-function stopElephantDetection() {
-  isDetecting = false;
-  hitStreak = 0;
-  if (detectTimer) {
-    clearInterval(detectTimer);
-    detectTimer = null;
-  }
-}
-
 // ゾウの位置（ピンク色の重心）を検出する用キャンバス
 const trackCanvas = document.createElement("canvas");
 trackCanvas.width = 64;
 trackCanvas.height = 64;
 const trackCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
 
-// カメラ映像の見た目（object-fit: cover）と一致する範囲からゾウの中心座標(nx, ny)を計算
+// 画面内のパステルピンク領域を検出し、中心座標と大きさを返す
 function getElephantPosition(videoEl, stageEl) {
   const vw = videoEl.videoWidth;
   const vh = videoEl.videoHeight;
-  const cw = stageEl.clientWidth || 300;
-  const ch = stageEl.clientHeight || 400;
+  const cw = stageEl?.clientWidth || 300;
+  const ch = stageEl?.clientHeight || 400;
   if (!vw || !vh) return null;
 
   const videoAspect = vw / vh;
@@ -454,8 +365,14 @@ function getElephantPosition(videoEl, stageEl) {
       const g = data[i + 1];
       const b = data[i + 2];
 
-      // ゾウのパステルピンク色だけを抽出（木目・肌色・白背景を除外）
-      if (r > 130 && (r - g) > 15 && (r - g) < 115 && (b - g) > -18) {
+      // ゾウのパステルピンク色だけを厳密に抽出（机の木目・肌色・白壁を除外）
+      if (
+        r > 125 &&
+        (r - g) > 18 &&
+        (r - g) < 115 &&
+        (b - g) > -12 &&
+        (r - b) > 5
+      ) {
         sumX += x;
         sumY += y;
         count++;
@@ -463,15 +380,108 @@ function getElephantPosition(videoEl, stageEl) {
     }
   }
 
-  if (count < 12) return null;
+  // ピンク色の面積が小さすぎる場合は「ゾウなし」とみなす（誤反応防止）
+  if (count < 25) return null;
 
-  // 画面中央を (0, 0)、端を -1.0 〜 +1.0 に正規化
   const nx = ((sumX / count) / 64) * 2 - 1;
   const ny = -(((sumY / count) / 64) * 2 - 1);
-  // 面積から距離感を推定（0.0〜1.0）
   const sizeRatio = Math.min(1, count / (64 * 64 * 0.45));
 
   return { nx, ny, sizeRatio };
+}
+
+// 1. ページ読み込み時に学習モデルをロード
+async function loadElephantModel() {
+  const statusEl = document.getElementById("cameraStatus");
+  try {
+    const modelURL = TM_MODEL_DIR + "model.json";
+    const metadataURL = TM_MODEL_DIR + "metadata.json";
+    tmModel = await tmImage.load(modelURL, metadataURL);
+    modelLoadError = "";
+    if (statusEl) {
+      statusEl.textContent = "準備完了！動物を映してみよう";
+    }
+  } catch (err) {
+    console.error("モデルの読み込みに失敗しました:", err);
+    modelLoadError = "モデル読込失敗：ローカルサーバー経由で開いているか、フォルダ名を確認してください";
+    if (statusEl) {
+      statusEl.textContent = modelLoadError;
+      statusEl.style.color = "#c62828";
+    }
+  }
+}
+
+// 2. ゾウが画面に入ったときに実行される関数
+function onElephantOK() {
+  cameraStatus.textContent = "OK！（ゾウを検出しました）";
+  cameraStatus.style.color = "#2e7d32";
+  cameraStatus.style.fontWeight = "bold";
+}
+
+// 3. カメラ起動時に呼び出す検出ループ
+function startElephantDetection() {
+  if (isDetecting) return;
+  isDetecting = true;
+  hitStreak = 0;
+
+  const stageEl = document.querySelector(".camera-stage");
+
+  detectTimer = setInterval(async () => {
+    if (modelLoadError) {
+      cameraStatus.textContent = modelLoadError;
+      cameraStatus.style.color = "#c62828";
+      return;
+    }
+    if (!tmModel) {
+      cameraStatus.textContent = "AIモデルを読み込み中です...";
+      return;
+    }
+    if (camera.readyState < 2 || camera.videoWidth === 0) return;
+
+    try {
+      const predictions = await tmModel.predict(camera, true);
+
+      // "elephant" / "ゾウ" / "象" クラスを取得
+      const elephantPred = predictions.find((p) => {
+        const name = p.className.toLowerCase();
+        return name.includes("elephant") || name.includes("ゾウ") || name.includes("象");
+      }) || predictions[0];
+
+      const score = elephantPred ? elephantPred.probability : 0;
+      const pos = getElephantPosition(camera, stageEl);
+
+      // 条件：「AIスコア90%以上」かつ「ピンク色の体が画面内に存在する（pos !== null）」
+      const isElephantPresent = score >= 0.90 && pos !== null;
+
+      if (isElephantPresent) {
+        hitStreak++;
+        if (hitStreak >= 2) {
+          onElephantOK();
+          window.set3DButterflyTarget?.(true, pos);
+        }
+      } else {
+        hitStreak = 0;
+        cameraStatus.style.color = "";
+        cameraStatus.style.fontWeight = "";
+        cameraStatus.textContent = `動物を映してみよう（ゾウ度: ${Math.round(score * 100)}%）`;
+        // ゾウがいなくなったら即座にちょうちょを退場させる
+        window.set3DButterflyTarget?.(false, null);
+      }
+    } catch (err) {
+      cameraStatus.textContent = `判定エラー: ${err.message}`;
+    }
+  }, 250);
+}
+
+// 4. カメラ停止時に呼び出す停止処理
+function stopElephantDetection() {
+  isDetecting = false;
+  hitStreak = 0;
+  if (detectTimer) {
+    clearInterval(detectTimer);
+    detectTimer = null;
+  }
+  window.set3DButterflyTarget?.(false, null);
 }
 
 loadElephantModel();
@@ -581,6 +591,12 @@ const leftWingGeo = createWingGeometry(-1);
 const rightWingGeo = createWingGeometry(1);
 const bodyGeo = new THREE.CapsuleGeometry(0.012, 0.11, 4, 8);
 const bodyMat = new THREE.MeshStandardMaterial({ color: 0x5c4b42, roughness: 0.8 });
+const baseBodyMat = new THREE.MeshStandardMaterial({
+  color: 0x5c4b42,
+  roughness: 0.8,
+  transparent: true,
+  opacity: 0
+});
 
 function spawn3DButterflies(count = 6) {
   for (let i = 0; i < count; i++) {
@@ -595,8 +611,9 @@ function spawn3DButterflies(count = 6) {
       metalness: 0.05,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.92
+      opacity: 0
     });
+    const bodyMat = baseBodyMat.clone();
 
     const leftWing = new THREE.Mesh(leftWingGeo, wingMat);
     const rightWing = new THREE.Mesh(rightWingGeo, wingMat);
@@ -610,6 +627,9 @@ function spawn3DButterflies(count = 6) {
       root,
       leftWing,
       rightWing,
+      wingMat,
+      bodyMat,
+      opacity: 0,
       pos: new THREE.Vector3((Math.random() - 0.5) * 3, 2.5, 0),
       vel: new THREE.Vector3(),
       orbitAngle: (Math.PI * 2 * i) / count,
@@ -629,7 +649,6 @@ let isTrackingElephant = false;
 const targetWorldPos = new THREE.Vector3(0, 0, 0);
 const smoothedTarget = new THREE.Vector3(0, 0, 0);
 
-// 検出スクリプトからゾウの座標を受け取る関数
 window.set3DButterflyTarget = (detected, posData) => {
   isTrackingElephant = detected;
   if (detected && posData) {
@@ -648,7 +667,6 @@ window.set3DButterflyTarget = (detected, posData) => {
 const clock = new THREE.Clock();
 
 function update3DButterflies(dt) {
-  // ターゲット位置をなめらかに補間（手ブレによるガタつき防止）
   smoothedTarget.lerp(targetWorldPos, Math.min(1, dt * 5));
 
   for (const b of butterflies3D) {
@@ -657,81 +675,60 @@ function update3DButterflies(dt) {
     b.flapPhase += b.flapSpeed * dt;
     b.orbitAngle += b.orbitSpeed * dt;
 
-    // 羽ばたきの角度（-55度 〜 +55度）
     const flapAngle = Math.sin(b.flapPhase) * 0.95;
     b.leftWing.rotation.y = flapAngle;
     b.rightWing.rotation.y = -flapAngle;
 
-    let goal;
     if (isTrackingElephant) {
       if (!b.root.visible) {
         b.root.visible = true;
-        // 画面の外側から飛び込んでくる初期位置
+        b.opacity = 0;
+        b.vel.set(0, 0, 0);
         b.pos.set(
           smoothedTarget.x + (Math.random() > 0.5 ? 2.2 : -2.2),
           smoothedTarget.y + 1.5,
           0.5
         );
       }
-      // ゾウの周りを3Dの楕円軌道（X・Y・Z）で追いかけながら舞う
-      goal = new THREE.Vector3(
+
+      // ふんわりフェードイン
+      b.opacity = Math.min(0.92, b.opacity + dt * 2.5);
+
+      const goal = new THREE.Vector3(
         smoothedTarget.x + Math.cos(b.orbitAngle) * b.orbitRadius,
         smoothedTarget.y + b.heightOffset + Math.sin(b.orbitAngle * 1.7) * 0.22,
         smoothedTarget.z + Math.sin(b.orbitAngle) * (b.orbitRadius * 0.85)
       );
+
+      const steer = goal.clone().sub(b.pos).multiplyScalar(3.2 * dt);
+      b.vel.lerp(steer, Math.min(1, dt * 6));
+      b.pos.add(b.vel);
     } else {
-      // ゾウが画面から外れたら上空へ飛び去る
-      goal = new THREE.Vector3(b.pos.x * 1.2, 3.2, -1.0);
-      if (b.pos.y > 2.6) {
+      // ゾウがいなくなったら上空へ飛び去りながらフェードアウト
+      b.opacity = Math.max(0, b.opacity - dt * 1.8);
+      b.vel.set(Math.sin(b.orbitAngle) * 0.015, 2.4 * dt, -0.5 * dt);
+      b.pos.add(b.vel);
+
+      if (b.opacity <= 0.01 || b.pos.y > 3.0) {
         b.root.visible = false;
+        b.opacity = 0;
         continue;
       }
     }
 
-    // 目標地点へ向かうバネのような滑らかな移動
-    const steer = goal.clone().sub(b.pos).multiplyScalar(3.2 * dt);
-    b.vel.lerp(steer, Math.min(1, dt * 6));
-    b.pos.add(b.vel);
+    b.wingMat.opacity = b.opacity;
+    b.bodyMat.opacity = b.opacity;
     b.root.position.copy(b.pos);
 
-    // 進行方向へ体の向きと傾き（バンク角）を合わせる
     if (b.vel.lengthSq() > 0.00001) {
       const lookTarget = b.pos.clone().add(b.vel);
       b.root.lookAt(lookTarget);
-      b.root.rotateX(Math.PI * 0.32); // 少し体を起こして羽が見えやすい角度にする
+      b.root.rotateX(Math.PI * 0.32);
     }
 
     b.root.scale.setScalar(b.scale);
   }
-} 
-    function renderLoop() {
-      if (!isCameraActive) return;
-      animFrameId = requestAnimationFrame(renderLoop);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      update3DButterflies(dt);
-      renderer.render(scene, camera3D);
-    }
-  
-    window.showSignModel = () => {
-      isCameraActive = true;
-      requestAnimationFrame(() => {
-        resizeModelRenderer();
-        if (!animFrameId) renderLoop();
-      });
-    };
-
-    window.hideSignModel = () => {
-      isCameraActive = false;
-      if (animFrameId) {
-        cancelAnimationFrame(animFrameId);
-        animFrameId = null;
-      }
-      renderer.clear();
-    };
-
-    window.addEventListener("resize", () => {
-      if (isCameraActive) resizeModelRenderer();
-    });
+}
   </script>
 
 <script>
