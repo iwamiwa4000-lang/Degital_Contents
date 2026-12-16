@@ -73,28 +73,23 @@
       transform: translateY(0);
     }
 
-/* 上部：スマホの横幅いっぱいのタイトルバー */
-    .top-header {
-      flex-shrink: 0;
-      width: 100%;
-      height: 64px; /* 文字の上下の余白具合。広げたい場合は 72px などに調整 */
-      padding: 0;   /* 左右の白い余白をなくす */
-      background: #e9efe4;
-      border-bottom: 1px solid rgba(49, 83, 58, 0.15);
-      box-shadow: 0 2px 10px rgba(49, 83, 58, 0.08);
-      overflow: hidden;
-      z-index: 20;
-    }
+.top-header {
+  flex-shrink: 0;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  background: #e9efe4;
+  border-bottom: 1px solid rgba(49, 83, 58, 0.15);
+  box-shadow: 0 2px 10px rgba(49, 83, 58, 0.08);
+  overflow: hidden;
+  z-index: 20;
+}
 
-    #titleText {
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      object-fit: cover;        /* 横幅いっぱいに合わせつつ比率を保つ */
-      object-position: center;  /* 中央の「stuffed zoo」を基準に表示 */
-      display: block;
-    }
-
+#titleText {
+  width: 100%;
+  height: auto;
+  display: block;
+}
     /* ヘッダー以下：カメラ映像が全面に出るエリア */
 .camera-box {
       position: relative;
