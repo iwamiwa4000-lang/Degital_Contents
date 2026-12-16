@@ -352,7 +352,7 @@
           camera.srcObject = cameraStream;
           await camera.play();
 
-          cameraStatus.textContent = "動物を映してみよう！";
+          cameraStatus.textContent = "何がいるかな？";
           window.showSignModel?.();
           startElephantDetection();
           if (typeof startGrassAnimation === "function") startGrassAnimation();
@@ -435,9 +435,9 @@
 
           if (
             r > 100 &&
-            (r - g) > 15 &&
+            (r - g) > 10 &&
             (r - g) < 125 &&
-            (b - g) > -12 &&
+            (b - g) > -20 &&
             (r - b) > 0
           ) {
             sumX += x;
@@ -477,7 +477,7 @@
     }
 
     function onElephantOK() {
-      cameraStatus.textContent = "OK！（ゾウを検出しました）";
+      cameraStatus.textContent = "ピンク色のゾウさんだ！";
       cameraStatus.style.color = "#2e7d32";
       cameraStatus.style.fontWeight = "bold";
     }
@@ -524,7 +524,7 @@
             hitStreak = 0;
             cameraStatus.style.color = "";
             cameraStatus.style.fontWeight = "";
-            cameraStatus.textContent = `動物を映してみよう（ゾウ度: ${Math.round(score * 100)}%）`;
+            cameraStatus.textContent = `動物を映してみよう！`;
             window.set3DButterflyTarget?.(false, null);
           }
         } catch (err) {
