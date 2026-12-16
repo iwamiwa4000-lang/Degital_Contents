@@ -2,22 +2,29 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>stuffed zoo</title>
   <style>
-    body {
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
       font-family: sans-serif;
       text-align: center;
       background: #ffffff;
       color: #31533a;
     }
 
+    /* オープニング画面 */
     #titleContainer {
       position: fixed;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
       height: 100dvh;
       background: #e2edd5;
@@ -36,11 +43,6 @@
       object-fit: cover;
     }
 
-    #titleText {
-      width: 70%;
-      height: 1%;
-    }
-
     #titleContainer.is-visible {
       opacity: 1;
     }
@@ -50,91 +52,188 @@
       pointer-events: none;
     }
 
+    /* メイン画面全体（ヘッダー + 全面カメラ） */
     #mainContent {
       display: none;
-      padding: 24px 16px;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding: 0;
       opacity: 0;
-      transform: translateX(10px);
+      transform: translateY(6px);
       transition: opacity 1.0s ease-out, transform 1.0s ease-out;
     }
 
     #mainContent.is-shown {
-      display: block;
+      display: flex;
     }
 
     #mainContent.fade-in {
       opacity: 1;
-      transform: translateX(0);
+      transform: translateY(0);
     }
 
-    .scene {
-      padding: 30px 10px;
-      border-radius: 18px;
-      background: linear-gradient(
-        #d9eff5 0 45%,
-        #a8ce8a 45% 100%
-      );
-      font-size: 64px;
-    }
-
-    button {
-      padding: 14px 24px;
-      border: none;
-      border-radius: 12px;
-      background: #477c4c;
-      color: white;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    #info {
-      margin-top: 20px;
-      line-height: 1.8;
-    }
-
-    .camera-box {
-      display: none;
+    /* 上部：小さめ横長のタイトルバー */
+    .top-header {
+      flex-shrink: 0;
       width: 100%;
+      height: 52px;
+      padding: 6px 16px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid rgba(49, 83, 58, 0.1);
+      box-shadow: 0 2px 10px rgba(49, 83, 58, 0.08);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
     }
 
-    .camera-box.is-active {
+    #titleText {
+      height: 34px;
+      width: auto;
+      max-width: 240px;
+      object-fit: contain;
       display: block;
+    }
+
+    /* ヘッダー以下：カメラ映像が全面に出るエリア */
+    .camera-box {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      /* カメラOFF時のやさしい待機背景 */
+      background: linear-gradient(
+        180deg,
+        #d9eff5 0%,
+        #eaf5e3 58%,
+        #a8ce8a 100%
+      );
     }
 
     .camera-stage {
       position: relative;
       width: 100%;
-      aspect-ratio: 3 / 4;
-      border-radius: 8px;
+      height: 100%;
       overflow: hidden;
-      background: #1b261f;
     }
 
     #camera,
     #modelOverlay,
     #grassOverlay,
-    #butterflyOverlay{
+    #butterflyOverlay {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       display: block;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .camera-box.is-active #camera,
+    .camera-box.is-active #modelOverlay,
+    .camera-box.is-active #grassOverlay,
+    .camera-box.is-active #butterflyOverlay {
+      opacity: 1;
     }
 
     #camera {
       object-fit: cover;
+      background: #1b261f;
     }
 
     #modelOverlay,
     #grassOverlay,
-    #butterflyOverlay{
+    #butterflyOverlay {
+      pointer-events: none;
+    }
+
+    /* 映像の上に浮かぶUI（共通スタイル） */
+    .floating-top {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 420px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+    }
+
+    .floating-title-card {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 10px 20px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 6px 20px rgba(27, 38, 31, 0.12);
+    }
+
+    .subtitle-badge {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #527456;
+    }
+
+    #info {
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    #info h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #26442e;
+    }
+
+    /* 下部に浮かぶステータス＆トグル */
+    .floating-bottom {
+      position: absolute;
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 420px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
       pointer-events: none;
     }
 
     #cameraStatus {
+      margin: 0;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 4px 14px rgba(27, 38, 31, 0.14);
       font-size: 13px;
-      font-weight: 500;
-      color: #527456;
+      font-weight: 600;
+      color: #31533a;
+    }
+
+    .toggle-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+      pointer-events: auto;
     }
 
     .toggle-button-4 {
@@ -145,13 +244,18 @@
       height: 50px;
       border-radius: 50px;
       box-sizing: content-box;
-      background-color: #8beed633;
+      background-color: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 6px 18px rgba(27, 38, 31, 0.18);
       cursor: pointer;
       transition: background-color .4s;
     }
 
     .toggle-button-4:has(:checked) {
-      background-color: #6d5c5433;
+      background-color: rgba(109, 92, 84, 0.55);
+      border-color: rgba(255, 255, 255, 0.4);
     }
 
     .toggle-button-4::before {
@@ -160,13 +264,14 @@
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      background-color: #9deaaa;
+      background-color: #7cd890;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
       content: '';
-      transition: left .4s;
+      transition: left .4s, background-color .4s;
     }
 
     .toggle-button-4:has(:checked)::before {
-      left: 50px;
+      left: 53px;
       background-color: #6d5c54;
     }
 
@@ -174,15 +279,16 @@
       position: absolute;
       left: 26px;
       transform: translateX(-50%);
-      color: #fff;
-      font-weight: 600;
+      color: #ffffff;
+      font-weight: 700;
       font-size: .9em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
       content: 'On';
       transition: left .4s;
     }
 
     .toggle-button-4:has(:checked)::after {
-      left: 71px;
+      left: 74px;
       content: 'Off';
     }
 
@@ -190,12 +296,8 @@
       display: none;
     }
 
-    .toggle-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
-      margin: 20px auto;
+    #signPreview {
+      display: none;
     }
   </style>
 
@@ -208,9 +310,12 @@
   </div>
 
   <div id="mainContent">
-    <img id="titleText" src="titletext.jpeg" alt="stuffed zoo">
-    <p>ぬいぐるみの動物園</p>
+    <!-- 上部に小さめ横長のタイトルテキスト -->
+    <header class="top-header">
+      <img id="titleText" src="titletext.jpeg" alt="stuffed zoo">
+    </header>
 
+    <!-- それ以下はカメラ映像が全面に表示されるエリア -->
     <div id="cameraBox" class="camera-box">
       <div class="camera-stage">
         <video id="camera" autoplay playsinline muted></video>
@@ -218,19 +323,28 @@
         <canvas id="grassOverlay"></canvas>
         <canvas id="butterflyOverlay"></canvas>
       </div>
-      <p id="cameraStatus">カメラを起動しています...</p>
-    </div>
 
-    <div class="toggle-container">
-      <label class="toggle-button-4">
-        <input type="checkbox" id="cameraToggle"/>
-      </label>
-    </div>
+      <!-- 映像の上部に浮かぶタイトル＆エリア案内 -->
+      <div class="floating-top">
+        <div class="floating-title-card">
+          <p class="subtitle-badge">ぬいぐるみの動物園</p>
+          <div id="info">
+            <h2>ゾウのエリアへようこそ！</h2>
+          </div>
+        </div>
+      </div>
 
-    <div id="signPreview"></div>
+      <!-- 映像の下部に浮かぶステータス＆トグル -->
+      <div class="floating-bottom">
+        <p id="cameraStatus">カメラを起動しています...</p>
+        <div class="toggle-container">
+          <label class="toggle-button-4">
+            <input type="checkbox" id="cameraToggle"/>
+          </label>
+        </div>
+      </div>
 
-    <div id="info">
-      <h2>ゾウのエリアへようこそ！</h2>
+      <div id="signPreview"></div>
     </div>
   </div>
 
@@ -322,169 +436,170 @@
   <script>
     const TM_MODEL_DIR = "./tm-elephant-model/";
 
-let tmModel = null;
-let modelLoadError = "";
-let isDetecting = false;
-let detectTimer = null;
-let hitStreak = 0;
-// ゾウの位置（ピンク色の重心）を検出する用キャンバス
-const trackCanvas = document.createElement("canvas");
-trackCanvas.width = 64;
-trackCanvas.height = 64;
-const trackCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
+    let tmModel = null;
+    let modelLoadError = "";
+    let isDetecting = false;
+    let detectTimer = null;
+    let hitStreak = 0;
 
-// 画面内のパステルピンク領域を検出し、中心座標と大きさを返す
-function getElephantPosition(videoEl, stageEl) {
-  const vw = videoEl.videoWidth;
-  const vh = videoEl.videoHeight;
-  const cw = stageEl?.clientWidth || 300;
-  const ch = stageEl?.clientHeight || 400;
-  if (!vw || !vh) return null;
+    // ゾウの位置（ピンク色の重心）を検出する用キャンバス
+    const trackCanvas = document.createElement("canvas");
+    trackCanvas.width = 64;
+    trackCanvas.height = 64;
+    const trackCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
 
-  const videoAspect = vw / vh;
-  const stageAspect = cw / ch;
-  let sx = 0, sy = 0, sw = vw, sh = vh;
+    // 画面内のパステルピンク領域を検出し、中心座標と大きさを返す
+    function getElephantPosition(videoEl, stageEl) {
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      const cw = stageEl?.clientWidth || 300;
+      const ch = stageEl?.clientHeight || 400;
+      if (!vw || !vh) return null;
 
-  if (videoAspect > stageAspect) {
-    sw = vh * stageAspect;
-    sx = (vw - sw) / 2;
-  } else {
-    sh = vw / stageAspect;
-    sy = (vh - sh) / 2;
-  }
+      const videoAspect = vw / vh;
+      const stageAspect = cw / ch;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
 
-  trackCtx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, 64, 64);
-  const data = trackCtx.getImageData(0, 0, 64, 64).data;
-
-  let sumX = 0, sumY = 0, count = 0;
-
-  for (let y = 0; y < 64; y++) {
-    for (let x = 0; x < 64; x++) {
-      const i = (y * 64 + x) * 4;
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-
-      // ゾウのパステルピンク色だけを厳密に抽出（机の木目・肌色・白壁を除外）
-      if (
-        r > 125 &&
-        (r - g) > 18 &&
-        (r - g) < 115 &&
-        (b - g) > -12 &&
-        (r - b) > 5
-      ) {
-        sumX += x;
-        sumY += y;
-        count++;
-      }
-    }
-  }
-
-  // ピンク色の面積が小さすぎる場合は「ゾウなし」とみなす（誤反応防止）
-  if (count < 25) return null;
-
-  const nx = ((sumX / count) / 64) * 2 - 1;
-  const ny = -(((sumY / count) / 64) * 2 - 1);
-  const sizeRatio = Math.min(1, count / (64 * 64 * 0.45));
-
-  return { nx, ny, sizeRatio };
-}
-
-// 1. ページ読み込み時に学習モデルをロード
-async function loadElephantModel() {
-  const statusEl = document.getElementById("cameraStatus");
-  try {
-    const modelURL = TM_MODEL_DIR + "model.json";
-    const metadataURL = TM_MODEL_DIR + "metadata.json";
-    tmModel = await tmImage.load(modelURL, metadataURL);
-    modelLoadError = "";
-    if (statusEl) {
-      statusEl.textContent = "準備完了！動物を映してみよう";
-    }
-  } catch (err) {
-    console.error("モデルの読み込みに失敗しました:", err);
-    modelLoadError = "モデル読込失敗：ローカルサーバー経由で開いているか、フォルダ名を確認してください";
-    if (statusEl) {
-      statusEl.textContent = modelLoadError;
-      statusEl.style.color = "#c62828";
-    }
-  }
-}
-
-// 2. ゾウが画面に入ったときに実行される関数
-function onElephantOK() {
-  cameraStatus.textContent = "OK！（ゾウを検出しました）";
-  cameraStatus.style.color = "#2e7d32";
-  cameraStatus.style.fontWeight = "bold";
-}
-
-// 3. カメラ起動時に呼び出す検出ループ
-function startElephantDetection() {
-  if (isDetecting) return;
-  isDetecting = true;
-  hitStreak = 0;
-
-  const stageEl = document.querySelector(".camera-stage");
-
-  detectTimer = setInterval(async () => {
-    if (modelLoadError) {
-      cameraStatus.textContent = modelLoadError;
-      cameraStatus.style.color = "#c62828";
-      return;
-    }
-    if (!tmModel) {
-      cameraStatus.textContent = "AIモデルを読み込み中です...";
-      return;
-    }
-    if (camera.readyState < 2 || camera.videoWidth === 0) return;
-
-    try {
-      const predictions = await tmModel.predict(camera, true);
-
-      // "elephant" / "ゾウ" / "象" クラスを取得
-      const elephantPred = predictions.find((p) => {
-        const name = p.className.toLowerCase();
-        return name.includes("elephant") || name.includes("ゾウ") || name.includes("象");
-      }) || predictions[0];
-
-      const score = elephantPred ? elephantPred.probability : 0;
-      const pos = getElephantPosition(camera, stageEl);
-
-      // 条件：「AIスコア90%以上」かつ「ピンク色の体が画面内に存在する（pos !== null）」
-      const isElephantPresent = score >= 0.90 && pos !== null;
-
-      if (isElephantPresent) {
-        hitStreak++;
-        if (hitStreak >= 2) {
-          onElephantOK();
-          window.set3DButterflyTarget?.(true, pos);
-        }
+      if (videoAspect > stageAspect) {
+        sw = vh * stageAspect;
+        sx = (vw - sw) / 2;
       } else {
-        hitStreak = 0;
-        cameraStatus.style.color = "";
-        cameraStatus.style.fontWeight = "";
-        cameraStatus.textContent = `動物を映してみよう（ゾウ度: ${Math.round(score * 100)}%）`;
-        // ゾウがいなくなったら即座にちょうちょを退場させる
-        window.set3DButterflyTarget?.(false, null);
+        sh = vw / stageAspect;
+        sy = (vh - sh) / 2;
       }
-    } catch (err) {
-      cameraStatus.textContent = `判定エラー: ${err.message}`;
+
+      trackCtx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, 64, 64);
+      const data = trackCtx.getImageData(0, 0, 64, 64).data;
+
+      let sumX = 0, sumY = 0, count = 0;
+
+      for (let y = 0; y < 64; y++) {
+        for (let x = 0; x < 64; x++) {
+          const i = (y * 64 + x) * 4;
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          // ゾウのパステルピンク色だけを厳密に抽出（机の木目・肌色・白壁を除外）
+          if (
+            r > 125 &&
+            (r - g) > 18 &&
+            (r - g) < 115 &&
+            (b - g) > -12 &&
+            (r - b) > 5
+          ) {
+            sumX += x;
+            sumY += y;
+            count++;
+          }
+        }
+      }
+
+      // ピンク色の面積が小さすぎる場合は「ゾウなし」とみなす（誤反応防止）
+      if (count < 25) return null;
+
+      const nx = ((sumX / count) / 64) * 2 - 1;
+      const ny = -(((sumY / count) / 64) * 2 - 1);
+      const sizeRatio = Math.min(1, count / (64 * 64 * 0.45));
+
+      return { nx, ny, sizeRatio };
     }
-  }, 250);
-}
 
-// 4. カメラ停止時に呼び出す停止処理
-function stopElephantDetection() {
-  isDetecting = false;
-  hitStreak = 0;
-  if (detectTimer) {
-    clearInterval(detectTimer);
-    detectTimer = null;
-  }
-  window.set3DButterflyTarget?.(false, null);
-}
+    // 1. ページ読み込み時に学習モデルをロード
+    async function loadElephantModel() {
+      const statusEl = document.getElementById("cameraStatus");
+      try {
+        const modelURL = TM_MODEL_DIR + "model.json";
+        const metadataURL = TM_MODEL_DIR + "metadata.json";
+        tmModel = await tmImage.load(modelURL, metadataURL);
+        modelLoadError = "";
+        if (statusEl) {
+          statusEl.textContent = "準備完了！動物を映してみよう";
+        }
+      } catch (err) {
+        console.error("モデルの読み込みに失敗しました:", err);
+        modelLoadError = "モデル読込失敗：ローカルサーバー経由で開いているか、フォルダ名を確認してください";
+        if (statusEl) {
+          statusEl.textContent = modelLoadError;
+          statusEl.style.color = "#c62828";
+        }
+      }
+    }
 
-loadElephantModel();
+    // 2. ゾウが画面に入ったときに実行される関数
+    function onElephantOK() {
+      cameraStatus.textContent = "OK！（ゾウを検出しました）";
+      cameraStatus.style.color = "#2e7d32";
+      cameraStatus.style.fontWeight = "bold";
+    }
+
+    // 3. カメラ起動時に呼び出す検出ループ
+    function startElephantDetection() {
+      if (isDetecting) return;
+      isDetecting = true;
+      hitStreak = 0;
+
+      const stageEl = document.querySelector(".camera-stage");
+
+      detectTimer = setInterval(async () => {
+        if (modelLoadError) {
+          cameraStatus.textContent = modelLoadError;
+          cameraStatus.style.color = "#c62828";
+          return;
+        }
+        if (!tmModel) {
+          cameraStatus.textContent = "AIモデルを読み込み中です...";
+          return;
+        }
+        if (camera.readyState < 2 || camera.videoWidth === 0) return;
+
+        try {
+          const predictions = await tmModel.predict(camera, true);
+
+          // "elephant" / "ゾウ" / "象" クラスを取得
+          const elephantPred = predictions.find((p) => {
+            const name = p.className.toLowerCase();
+            return name.includes("elephant") || name.includes("ゾウ") || name.includes("象");
+          }) || predictions[0];
+
+          const score = elephantPred ? elephantPred.probability : 0;
+          const pos = getElephantPosition(camera, stageEl);
+
+          // 条件：「AIスコア90%以上」かつ「ピンク色の体が画面内に存在する（pos !== null）」
+          const isElephantPresent = score >= 0.90 && pos !== null;
+
+          if (isElephantPresent) {
+            hitStreak++;
+            if (hitStreak >= 2) {
+              onElephantOK();
+              window.set3DButterflyTarget?.(true, pos);
+            }
+          } else {
+            hitStreak = 0;
+            cameraStatus.style.color = "";
+            cameraStatus.style.fontWeight = "";
+            cameraStatus.textContent = `動物を映してみよう（ゾウ度: ${Math.round(score * 100)}%）`;
+            // ゾウがいなくなったら即座にちょうちょを退場させる
+            window.set3DButterflyTarget?.(false, null);
+          }
+        } catch (err) {
+          cameraStatus.textContent = `判定エラー: ${err.message}`;
+        }
+      }, 250);
+    }
+
+    // 4. カメラ停止時に呼び出す停止処理
+    function stopElephantDetection() {
+      isDetecting = false;
+      hitStreak = 0;
+      if (detectTimer) {
+        clearInterval(detectTimer);
+        detectTimer = null;
+      }
+      window.set3DButterflyTarget?.(false, null);
+    }
+
+    loadElephantModel();
   </script>
 
   <script type="importmap">
@@ -565,383 +680,362 @@ loadElephantModel();
       camera3D.aspect = width / height;
       camera3D.updateProjectionMatrix();
     }
+
     // --- ここから 3Dちょうちょの追加コード ---
-const butterflyGroup = new THREE.Group();
-scene.add(butterflyGroup);
+    const butterflyGroup = new THREE.Group();
+    scene.add(butterflyGroup);
 
-// 羽に立体的な陰影をつけるための補助ライト
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x9ec49f, 0.9);
-scene.add(hemiLight);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x9ec49f, 0.9);
+    scene.add(hemiLight);
 
-const BUTTERFLY_COLORS = [0xfff0a6, 0xffd4df, 0xbff2d4, 0xcbeaff, 0xe5d6ff];
-const butterflies3D = [];
+    const BUTTERFLY_COLORS = [0xfff0a6, 0xffd4df, 0xbff2d4, 0xcbeaff, 0xe5d6ff];
+    const butterflies3D = [];
 
-// 立体的な蝶の羽ジオメトリを作成（あとで GLTFLoader のモデルに差し替え可能）
-function createWingGeometry(side) {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  // 上羽
-  shape.bezierCurveTo(side * 0.14, 0.18, side * 0.24, 0.08, side * 0.03, -0.02);
-  // 下羽
-  shape.bezierCurveTo(side * 0.18, -0.04, side * 0.14, -0.18, 0, -0.10);
-  return new THREE.ShapeGeometry(shape, 12);
-}
+    function createWingGeometry(side) {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.bezierCurveTo(side * 0.14, 0.18, side * 0.24, 0.08, side * 0.03, -0.02);
+      shape.bezierCurveTo(side * 0.18, -0.04, side * 0.14, -0.18, 0, -0.10);
+      return new THREE.ShapeGeometry(shape, 12);
+    }
 
-const leftWingGeo = createWingGeometry(-1);
-const rightWingGeo = createWingGeometry(1);
-const bodyGeo = new THREE.CapsuleGeometry(0.012, 0.11, 4, 8);
-const bodyMat = new THREE.MeshStandardMaterial({ color: 0x5c4b42, roughness: 0.8 });
-const baseBodyMat = new THREE.MeshStandardMaterial({
-  color: 0x5c4b42,
-  roughness: 0.8,
-  transparent: true,
-  opacity: 0
-});
-
-function spawn3DButterflies(count = 6) {
-  for (let i = 0; i < count; i++) {
-    const root = new THREE.Group();
-    const colorHex = BUTTERFLY_COLORS[i % BUTTERFLY_COLORS.length];
-
-    const wingMat = new THREE.MeshStandardMaterial({
-      color: colorHex,
-      emissive: colorHex,
-      emissiveIntensity: 0.22,
-      roughness: 0.45,
-      metalness: 0.05,
-      side: THREE.DoubleSide,
+    const leftWingGeo = createWingGeometry(-1);
+    const rightWingGeo = createWingGeometry(1);
+    const bodyGeo = new THREE.CapsuleGeometry(0.012, 0.11, 4, 8);
+    const baseBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x5c4b42,
+      roughness: 0.8,
       transparent: true,
       opacity: 0
     });
-    const bodyMat = baseBodyMat.clone();
 
-    const leftWing = new THREE.Mesh(leftWingGeo, wingMat);
-    const rightWing = new THREE.Mesh(rightWingGeo, wingMat);
-    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    function spawn3DButterflies(count = 6) {
+      for (let i = 0; i < count; i++) {
+        const root = new THREE.Group();
+        const colorHex = BUTTERFLY_COLORS[i % BUTTERFLY_COLORS.length];
 
-    root.add(body, leftWing, rightWing);
-    root.visible = false;
-    butterflyGroup.add(root);
+        const wingMat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: colorHex,
+          emissiveIntensity: 0.22,
+          roughness: 0.45,
+          metalness: 0.05,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0
+        });
+        const bodyMat = baseBodyMat.clone();
 
-    butterflies3D.push({
-      root,
-      leftWing,
-      rightWing,
-      wingMat,
-      bodyMat,
-      opacity: 0,
-      pos: new THREE.Vector3((Math.random() - 0.5) * 3, 2.5, 0),
-      vel: new THREE.Vector3(),
-      orbitAngle: (Math.PI * 2 * i) / count,
-      orbitSpeed: 1.4 + Math.random() * 0.8,
-      orbitRadius: 0.45 + Math.random() * 0.35,
-      heightOffset: 0.15 + Math.random() * 0.35,
-      flapPhase: Math.random() * Math.PI * 2,
-      flapSpeed: 13 + Math.random() * 4,
-      scale: 0.85 + Math.random() * 0.35
-    });
-  }
-}
+        const leftWing = new THREE.Mesh(leftWingGeo, wingMat);
+        const rightWing = new THREE.Mesh(rightWingGeo, wingMat);
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
 
-spawn3DButterflies(6);
+        root.add(body, leftWing, rightWing);
+        root.visible = false;
+        butterflyGroup.add(root);
 
-let isTrackingElephant = false;
-const targetWorldPos = new THREE.Vector3(0, 0, 0);
-const smoothedTarget = new THREE.Vector3(0, 0, 0);
+        butterflies3D.push({
+          root,
+          leftWing,
+          rightWing,
+          wingMat,
+          bodyMat,
+          opacity: 0,
+          pos: new THREE.Vector3((Math.random() - 0.5) * 3, 2.5, 0),
+          vel: new THREE.Vector3(),
+          orbitAngle: (Math.PI * 2 * i) / count,
+          orbitSpeed: 1.4 + Math.random() * 0.8,
+          orbitRadius: 0.45 + Math.random() * 0.35,
+          heightOffset: 0.15 + Math.random() * 0.35,
+          flapPhase: Math.random() * Math.PI * 2,
+          flapSpeed: 13 + Math.random() * 4,
+          scale: 0.85 + Math.random() * 0.35
+        });
+      }
+    }
 
-window.set3DButterflyTarget = (detected, posData) => {
-  isTrackingElephant = detected;
-  if (detected && posData) {
-    // カメラ画角（FOV 45度, 距離 4.5）に合わせて 2D正規化座標を 3D空間座標へ変換
-    const vHeight = 2 * camera3D.position.z * Math.tan(THREE.MathUtils.degToRad(camera3D.fov * 0.5));
-    const vWidth = vHeight * camera3D.aspect;
+    spawn3DButterflies(6);
 
-    targetWorldPos.set(
-      posData.nx * (vWidth * 0.5),
-      posData.ny * (vHeight * 0.5),
-      (posData.sizeRatio - 0.3) * 0.8
-    );
-  }
-};
+    let isTrackingElephant = false;
+    const targetWorldPos = new THREE.Vector3(0, 0, 0);
+    const smoothedTarget = new THREE.Vector3(0, 0, 0);
 
-const clock = new THREE.Clock();
+    window.set3DButterflyTarget = (detected, posData) => {
+      isTrackingElephant = detected;
+      if (detected && posData) {
+        const vHeight = 2 * camera3D.position.z * Math.tan(THREE.MathUtils.degToRad(camera3D.fov * 0.5));
+        const vWidth = vHeight * camera3D.aspect;
 
-function update3DButterflies(dt) {
-  smoothedTarget.lerp(targetWorldPos, Math.min(1, dt * 5));
-
-  for (const b of butterflies3D) {
-    if (!isTrackingElephant && !b.root.visible) continue;
-
-    b.flapPhase += b.flapSpeed * dt;
-    b.orbitAngle += b.orbitSpeed * dt;
-
-    const flapAngle = Math.sin(b.flapPhase) * 0.95;
-    b.leftWing.rotation.y = flapAngle;
-    b.rightWing.rotation.y = -flapAngle;
-
-    if (isTrackingElephant) {
-      if (!b.root.visible) {
-        b.root.visible = true;
-        b.opacity = 0;
-        b.vel.set(0, 0, 0);
-        b.pos.set(
-          smoothedTarget.x + (Math.random() > 0.5 ? 2.2 : -2.2),
-          smoothedTarget.y + 1.5,
-          0.5
+        targetWorldPos.set(
+          posData.nx * (vWidth * 0.5),
+          posData.ny * (vHeight * 0.5),
+          (posData.sizeRatio - 0.3) * 0.8
         );
       }
+    };
 
-      // ふんわりフェードイン
-      b.opacity = Math.min(0.92, b.opacity + dt * 2.5);
+    const clock = new THREE.Clock();
 
-      const goal = new THREE.Vector3(
-        smoothedTarget.x + Math.cos(b.orbitAngle) * b.orbitRadius,
-        smoothedTarget.y + b.heightOffset + Math.sin(b.orbitAngle * 1.7) * 0.22,
-        smoothedTarget.z + Math.sin(b.orbitAngle) * (b.orbitRadius * 0.85)
-      );
+    function update3DButterflies(dt) {
+      smoothedTarget.lerp(targetWorldPos, Math.min(1, dt * 5));
 
-      const steer = goal.clone().sub(b.pos).multiplyScalar(3.2 * dt);
-      b.vel.lerp(steer, Math.min(1, dt * 6));
-      b.pos.add(b.vel);
-    } else {
-      // ゾウがいなくなったら上空へ飛び去りながらフェードアウト
-      b.opacity = Math.max(0, b.opacity - dt * 1.8);
-      b.vel.set(Math.sin(b.orbitAngle) * 0.015, 2.4 * dt, -0.5 * dt);
-      b.pos.add(b.vel);
+      for (const b of butterflies3D) {
+        if (!isTrackingElephant && !b.root.visible) continue;
 
-      if (b.opacity <= 0.01 || b.pos.y > 3.0) {
-        b.root.visible = false;
-        b.opacity = 0;
-        continue;
+        b.flapPhase += b.flapSpeed * dt;
+        b.orbitAngle += b.orbitSpeed * dt;
+
+        const flapAngle = Math.sin(b.flapPhase) * 0.95;
+        b.leftWing.rotation.y = flapAngle;
+        b.rightWing.rotation.y = -flapAngle;
+
+        if (isTrackingElephant) {
+          if (!b.root.visible) {
+            b.root.visible = true;
+            b.opacity = 0;
+            b.vel.set(0, 0, 0);
+            b.pos.set(
+              smoothedTarget.x + (Math.random() > 0.5 ? 2.2 : -2.2),
+              smoothedTarget.y + 1.5,
+              0.5
+            );
+          }
+
+          b.opacity = Math.min(0.92, b.opacity + dt * 2.5);
+
+          const goal = new THREE.Vector3(
+            smoothedTarget.x + Math.cos(b.orbitAngle) * b.orbitRadius,
+            smoothedTarget.y + b.heightOffset + Math.sin(b.orbitAngle * 1.7) * 0.22,
+            smoothedTarget.z + Math.sin(b.orbitAngle) * (b.orbitRadius * 0.85)
+          );
+
+          const steer = goal.clone().sub(b.pos).multiplyScalar(3.2 * dt);
+          b.vel.lerp(steer, Math.min(1, dt * 6));
+          b.pos.add(b.vel);
+        } else {
+          b.opacity = Math.max(0, b.opacity - dt * 1.8);
+          b.vel.set(Math.sin(b.orbitAngle) * 0.015, 2.4 * dt, -0.5 * dt);
+          b.pos.add(b.vel);
+
+          if (b.opacity <= 0.01 || b.pos.y > 3.0) {
+            b.root.visible = false;
+            b.opacity = 0;
+            continue;
+          }
+        }
+
+        b.wingMat.opacity = b.opacity;
+        b.bodyMat.opacity = b.opacity;
+        b.root.position.copy(b.pos);
+
+        if (b.vel.lengthSq() > 0.00001) {
+          const lookTarget = b.pos.clone().add(b.vel);
+          b.root.lookAt(lookTarget);
+          b.root.rotateX(Math.PI * 0.32);
+        }
+
+        b.root.scale.setScalar(b.scale);
       }
     }
-
-    b.wingMat.opacity = b.opacity;
-    b.bodyMat.opacity = b.opacity;
-    b.root.position.copy(b.pos);
-
-    if (b.vel.lengthSq() > 0.00001) {
-      const lookTarget = b.pos.clone().add(b.vel);
-      b.root.lookAt(lookTarget);
-      b.root.rotateX(Math.PI * 0.32);
-    }
-
-    b.root.scale.setScalar(b.scale);
-  }
-}
   </script>
 
-<script>
-(() => {
-  const canvas = document.getElementById("butterflyOverlay");
-  const ctx = canvas.getContext("2d");
+  <script>
+  (() => {
+    const canvas = document.getElementById("butterflyOverlay");
+    const ctx = canvas.getContext("2d");
 
-  // アプリの雰囲気に合わせたやさしいパステルカラー
-  const PALETTE = [
-    { main: "#fff0a6", edge: "#e6c86e" }, // レモンイエロー
-    { main: "#ffd4df", edge: "#e59eb0" }, // ベビーピンク
-    { main: "#bff2d4", edge: "#7ec49b" }, // ミントグリーン
-    { main: "#cbeaff", edge: "#86b8db" }, // スカイブルー
-    { main: "#e5d6ff", edge: "#b19cd9" }  // ラベンダー
-  ];
+    const PALETTE = [
+      { main: "#fff0a6", edge: "#e6c86e" },
+      { main: "#ffd4df", edge: "#e59eb0" },
+      { main: "#bff2d4", edge: "#7ec49b" },
+      { main: "#cbeaff", edge: "#86b8db" },
+      { main: "#e5d6ff", edge: "#b19cd9" }
+    ];
 
-  let butterflies = [];
-  let animId = null;
-  let isActive = false;
-  let isLeaving = false;
+    let butterflies = [];
+    let animId = null;
+    let isActive = false;
+    let isLeaving = false;
 
-  function resizeCanvas() {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function createButterfly(width, height) {
-    const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
-    // 画面の左右または下からふんわり登場させる
-    const spawnSide = Math.random();
-    let x, y;
-    if (spawnSide < 0.4) {
-      x = -20;
-      y = height * (0.2 + Math.random() * 0.6);
-    } else if (spawnSide < 0.8) {
-      x = width + 20;
-      y = height * (0.2 + Math.random() * 0.6);
-    } else {
-      x = width * (0.2 + Math.random() * 0.6);
-      y = height + 20;
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    return {
-      x,
-      y,
-      size: 11 + Math.random() * 7,
-      color,
-      angle: Math.random() * Math.PI * 2,
-      turnSpeed: (Math.random() - 0.5) * 0.06,
-      speed: 1.1 + Math.random() * 0.9,
-      wingPhase: Math.random() * Math.PI * 2,
-      wingSpeed: 0.22 + Math.random() * 0.08,
-      wobbleOffset: Math.random() * 100
-    };
-  }
+    function createButterfly(width, height) {
+      const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      const spawnSide = Math.random();
+      let x, y;
+      if (spawnSide < 0.4) {
+        x = -20;
+        y = height * (0.2 + Math.random() * 0.6);
+      } else if (spawnSide < 0.8) {
+        x = width + 20;
+        y = height * (0.2 + Math.random() * 0.6);
+      } else {
+        x = width * (0.2 + Math.random() * 0.6);
+        y = height + 20;
+      }
 
-  function drawButterfly(b) {
-    // 羽ばたきの横幅変化（0.25〜1.0）
-    const flap = Math.abs(Math.cos(b.wingPhase)) * 0.75 + 0.25;
-    const s = b.size;
+      return {
+        x,
+        y,
+        size: 11 + Math.random() * 7,
+        color,
+        angle: Math.random() * Math.PI * 2,
+        turnSpeed: (Math.random() - 0.5) * 0.06,
+        speed: 1.1 + Math.random() * 0.9,
+        wingPhase: Math.random() * Math.PI * 2,
+        wingSpeed: 0.22 + Math.random() * 0.08,
+        wobbleOffset: Math.random() * 100
+      };
+    }
 
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.rotate(b.angle + Math.PI / 2);
+    function drawButterfly(b) {
+      const flap = Math.abs(Math.cos(b.wingPhase)) * 0.75 + 0.25;
+      const s = b.size;
 
-    // 左右の羽を描画
-    [-1, 1].forEach((dir) => {
       ctx.save();
-      ctx.scale(dir * flap, 1);
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle + Math.PI / 2);
 
-      ctx.fillStyle = b.color.main;
-      ctx.strokeStyle = b.color.edge;
-      ctx.lineWidth = 1;
+      [-1, 1].forEach((dir) => {
+        ctx.save();
+        ctx.scale(dir * flap, 1);
 
-      // 上羽
+        ctx.fillStyle = b.color.main;
+        ctx.strokeStyle = b.color.edge;
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.1);
+        ctx.bezierCurveTo(s * 0.9, -s * 1.1, s * 1.35, -s * 0.1, 0, s * 0.15);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.05);
+        ctx.bezierCurveTo(s * 1.0, s * 0.1, s * 0.85, s * 0.95, 0, s * 0.55);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      ctx.fillStyle = "#5c4b42";
       ctx.beginPath();
-      ctx.moveTo(0, -s * 0.1);
-      ctx.bezierCurveTo(s * 0.9, -s * 1.1, s * 1.35, -s * 0.1, 0, s * 0.15);
+      ctx.ellipse(0, s * 0.15, s * 0.09, s * 0.42, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
 
-      // 下羽
+      ctx.strokeStyle = "#5c4b42";
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(0, s * 0.05);
-      ctx.bezierCurveTo(s * 1.0, s * 0.1, s * 0.85, s * 0.95, 0, s * 0.55);
-      ctx.fill();
+      ctx.moveTo(-s * 0.03, -s * 0.22);
+      ctx.quadraticCurveTo(-s * 0.2, -s * 0.5, -s * 0.28, -s * 0.48);
+      ctx.moveTo(s * 0.03, -s * 0.22);
+      ctx.quadraticCurveTo(s * 0.2, -s * 0.5, s * 0.28, -s * 0.48);
       ctx.stroke();
 
       ctx.restore();
-    });
+    }
 
-    // 胴体と触角
-    ctx.fillStyle = "#5c4b42";
-    ctx.beginPath();
-    ctx.ellipse(0, s * 0.15, s * 0.09, s * 0.42, 0, 0, Math.PI * 2);
-    ctx.fill();
+    function animate(time) {
+      if (!isActive) return;
 
-    ctx.strokeStyle = "#5c4b42";
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.03, -s * 0.22);
-    ctx.quadraticCurveTo(-s * 0.2, -s * 0.5, -s * 0.28, -s * 0.48);
-    ctx.moveTo(s * 0.03, -s * 0.22);
-    ctx.quadraticCurveTo(s * 0.2, -s * 0.5, s * 0.28, -s * 0.48);
-    ctx.stroke();
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      ctx.clearRect(0, 0, width, height);
 
-    ctx.restore();
-  }
+      for (let i = butterflies.length - 1; i >= 0; i--) {
+        const b = butterflies[i];
+        b.wingPhase += b.wingSpeed;
 
-  function animate(time) {
-    if (!isActive) return;
+        if (isLeaving) {
+          b.y -= b.speed * 1.6;
+          b.x += Math.sin(time * 0.005 + b.wobbleOffset) * 1.2;
+          b.angle = -Math.PI / 2 + Math.sin(time * 0.005 + b.wobbleOffset) * 0.3;
 
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    ctx.clearRect(0, 0, width, height);
-
-    for (let i = butterflies.length - 1; i >= 0; i--) {
-      const b = butterflies[i];
-      b.wingPhase += b.wingSpeed;
-
-      if (isLeaving) {
-        // ゾウがいなくなったら上空・画面外へ飛び去る
-        b.y -= b.speed * 1.6;
-        b.x += Math.sin(time * 0.005 + b.wobbleOffset) * 1.2;
-        b.angle = -Math.PI / 2 + Math.sin(time * 0.005 + b.wobbleOffset) * 0.3;
-
-        if (b.y < -40) {
-          butterflies.splice(i, 1);
-          continue;
-        }
-      } else {
-        // 画面の中央〜やや上あたりをふわっと周回するように誘導
-        const centerX = width * 0.5;
-        const centerY = height * 0.35;
-        const dx = centerX - b.x;
-        const dy = centerY - b.y;
-        const dist = Math.hypot(dx, dy);
-
-        // 画面端に行きすぎたら中央方向へゆるやかに旋回
-        if (dist > Math.min(width, height) * 0.34) {
-          const targetAngle = Math.atan2(dy, dx);
-          let diff = targetAngle - b.angle;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          b.angle += diff * 0.04;
+          if (b.y < -40) {
+            butterflies.splice(i, 1);
+            continue;
+          }
         } else {
-          b.turnSpeed += (Math.random() - 0.5) * 0.015;
-          b.turnSpeed = Math.max(-0.06, Math.min(0.06, b.turnSpeed));
-          b.angle += b.turnSpeed;
+          const centerX = width * 0.5;
+          const centerY = height * 0.35;
+          const dx = centerX - b.x;
+          const dy = centerY - b.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > Math.min(width, height) * 0.34) {
+            const targetAngle = Math.atan2(dy, dx);
+            let diff = targetAngle - b.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            b.angle += diff * 0.04;
+          } else {
+            b.turnSpeed += (Math.random() - 0.5) * 0.015;
+            b.turnSpeed = Math.max(-0.06, Math.min(0.06, b.turnSpeed));
+            b.angle += b.turnSpeed;
+          }
+
+          b.x += Math.cos(b.angle) * b.speed;
+          b.y += Math.sin(b.angle) * b.speed + Math.sin(time * 0.006 + b.wobbleOffset) * 0.45;
         }
 
-        b.x += Math.cos(b.angle) * b.speed;
-        b.y += Math.sin(b.angle) * b.speed + Math.sin(time * 0.006 + b.wobbleOffset) * 0.45;
+        drawButterfly(b);
       }
 
-      drawButterfly(b);
-    }
+      if (isLeaving && butterflies.length === 0) {
+        isActive = false;
+        animId = null;
+        return;
+      }
 
-    if (isLeaving && butterflies.length === 0) {
-      isActive = false;
-      animId = null;
-      return;
-    }
-
-    animId = requestAnimationFrame(animate);
-  }
-
-  // ちょうちょを出現させる
-  window.startButterflies = () => {
-    resizeCanvas();
-    const width = canvas.clientWidth || 300;
-    const height = canvas.clientHeight || 400;
-
-    isLeaving = false;
-
-    // すでに飛んでいれば数を補充するだけにする
-    while (butterflies.length < 7) {
-      butterflies.push(createButterfly(width, height));
-    }
-
-    if (!isActive) {
-      isActive = true;
       animId = requestAnimationFrame(animate);
     }
-  };
 
-  // ふんわり画面外へ退場させる
-  window.stopButterflies = () => {
-    if (isActive) {
-      isLeaving = true;
-    }
-  };
+    window.startButterflies = () => {
+      resizeCanvas();
+      const width = canvas.clientWidth || 300;
+      const height = canvas.clientHeight || 400;
 
-  // カメラ停止時に即座に消す
-  window.clearButterflies = () => {
-    isActive = false;
-    isLeaving = false;
-    butterflies = [];
-    if (animId) {
-      cancelAnimationFrame(animId);
-      animId = null;
-    }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-  };
+      isLeaving = false;
 
-  window.addEventListener("resize", () => {
-    if (isActive) resizeCanvas();
-  });
-})();
-</script>  
+      while (butterflies.length < 7) {
+        butterflies.push(createButterfly(width, height));
+      }
+
+      if (!isActive) {
+        isActive = true;
+        animId = requestAnimationFrame(animate);
+      }
+    };
+
+    window.stopButterflies = () => {
+      if (isActive) {
+        isLeaving = true;
+      }
+    };
+
+    window.clearButterflies = () => {
+      isActive = false;
+      isLeaving = false;
+      butterflies = [];
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    };
+
+    window.addEventListener("resize", () => {
+      if (isActive) resizeCanvas();
+    });
+  })();
+  </script>
 </body>
 </html>
