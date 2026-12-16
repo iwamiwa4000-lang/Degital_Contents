@@ -164,28 +164,6 @@
       justify-content: center;
     }
 
-    .floating-title-card {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      padding: 10px 20px;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.65);
-      box-shadow: 0 6px 20px rgba(27, 38, 31, 0.12);
-    }
-
-    .subtitle-badge {
-      margin: 0;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #527456;
-    }
-
     #info {
       margin: 0;
       line-height: 1.3;
@@ -482,9 +460,9 @@
 
           // ゾウのパステルピンク色だけを厳密に抽出（机の木目・肌色・白壁を除外）
           if (
-            r > 125 &&
-            (r - g) > 18 &&
-            (r - g) < 115 &&
+            r > 100 &&
+            (r - g) > 15 &&
+            (r - g) < 125 &&
             (b - g) > -12 &&
             (r - b) > 5
           ) {
@@ -566,7 +544,7 @@
           const pos = getElephantPosition(camera, stageEl);
 
           // 条件：「AIスコア90%以上」かつ「ピンク色の体が画面内に存在する（pos !== null）」
-          const isElephantPresent = score >= 0.90 && pos !== null;
+          const isElephantPresent = score >= 0.92 && pos !== null;
 
           if (isElephantPresent) {
             hitStreak++;
