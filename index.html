@@ -73,33 +73,33 @@
       transform: translateY(0);
     }
 
-.top-header {
-  flex-shrink: 0;
-  width: 100%;
-  height: auto;
-  padding: 0;
-  background: #e9efe4;
-  border-bottom: 1px solid rgba(49, 83, 58, 0.15);
-  box-shadow: 0 2px 10px rgba(49, 83, 58, 0.08);
-  overflow: hidden;
-  z-index: 20;
-}
+    .top-header {
+      flex-shrink: 0;
+      width: 100%;
+      height: auto;
+      padding: 0;
+      background: #e9efe4;
+      border-bottom: 1px solid rgba(49, 83, 58, 0.15);
+      box-shadow: 0 2px 10px rgba(49, 83, 58, 0.08);
+      overflow: hidden;
+      z-index: 20;
+    }
 
-#titleText {
-  width: 100%;
-  height: auto;
-  display: block;
-}
+    #titleText {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
     /* ヘッダー以下：カメラ映像が全面に出るエリア */
-.camera-box {
+    .camera-box {
       position: relative;
       flex: 1;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      /* カメラOFF時のギンガムチェック背景 */
       background-color: #f7f7f7;
-     background-size: 28px 28px;
+      background-size: 28px 28px;
     }
 
     .camera-stage {
@@ -278,12 +278,10 @@
   </div>
 
   <div id="mainContent">
-    <!-- 上部に小さめ横長のタイトルテキスト -->
     <header class="top-header">
       <img id="titleText" src="titletext.jpeg" alt="stuffed zoo">
     </header>
 
-    <!-- それ以下はカメラ映像が全面に表示されるエリア -->
     <div id="cameraBox" class="camera-box">
       <div class="camera-stage">
         <video id="camera" autoplay playsinline muted></video>
@@ -292,7 +290,6 @@
         <canvas id="butterflyOverlay"></canvas>
       </div>
 
-      <!-- 映像の下部に浮かぶステータス＆トグル -->
       <div class="floating-bottom">
         <p id="cameraStatus">カメラを起動しています...</p>
         <div class="toggle-container">
@@ -340,7 +337,6 @@
     let cameraStream = null;
 
     cameraToggle.addEventListener("change", async () => {
-      // トグルがONになったとき
       if (cameraToggle.checked) {
         try {
           cameraStatus.textContent = "カメラを起動しています...";
@@ -370,7 +366,6 @@
         }
 
       } else {
-        // トグルがOFFになったとき
         if (cameraStream) {
           cameraStream.getTracks().forEach(track => track.stop());
           cameraStream = null;
@@ -438,7 +433,6 @@
           const g = data[i + 1];
           const b = data[i + 2];
 
-          // ゾウのパステルピンク色だけを厳密に抽出（机の木目・肌色・白壁を除外）
           if (
             r > 100 &&
             (r - g) > 15 &&
@@ -453,7 +447,6 @@
         }
       }
 
-      // ピンク色の面積が小さすぎる場合は「ゾウなし」とみなす（誤反応防止）
       if (count < 25) return null;
 
       const nx = ((sumX / count) / 64) * 2 - 1;
@@ -463,7 +456,6 @@
       return { nx, ny, sizeRatio };
     }
 
-    // 1. ページ読み込み時に学習モデルをロード
     async function loadElephantModel() {
       const statusEl = document.getElementById("cameraStatus");
       try {
@@ -484,14 +476,12 @@
       }
     }
 
-    // 2. ゾウが画面に入ったときに実行される関数
     function onElephantOK() {
       cameraStatus.textContent = "OK！（ゾウを検出しました）";
       cameraStatus.style.color = "#2e7d32";
       cameraStatus.style.fontWeight = "bold";
     }
 
-    // 3. カメラ起動時に呼び出す検出ループ
     function startElephantDetection() {
       if (isDetecting) return;
       isDetecting = true;
@@ -514,7 +504,6 @@
         try {
           const predictions = await tmModel.predict(camera, true);
 
-          // "elephant" / "ゾウ" / "象" クラスを取得
           const elephantPred = predictions.find((p) => {
             const name = p.className.toLowerCase();
             return name.includes("elephant") || name.includes("ゾウ") || name.includes("象");
@@ -523,7 +512,6 @@
           const score = elephantPred ? elephantPred.probability : 0;
           const pos = getElephantPosition(camera, stageEl);
 
-          // 条件：「AIスコア90%以上」かつ「ピンク色の体が画面内に存在する（pos !== null）」
           const isElephantPresent = score >= 0.92 && pos !== null;
 
           if (isElephantPresent) {
@@ -537,7 +525,6 @@
             cameraStatus.style.color = "";
             cameraStatus.style.fontWeight = "";
             cameraStatus.textContent = `動物を映してみよう（ゾウ度: ${Math.round(score * 100)}%）`;
-            // ゾウがいなくなったら即座にちょうちょを退場させる
             window.set3DButterflyTarget?.(false, null);
           }
         } catch (err) {
@@ -546,7 +533,6 @@
       }, 250);
     }
 
-    // 4. カメラ停止時に呼び出す停止処理
     function stopElephantDetection() {
       isDetecting = false;
       hitStreak = 0;
@@ -639,7 +625,7 @@
       camera3D.updateProjectionMatrix();
     }
 
-    // --- ここから 3Dちょうちょの追加コード ---
+    // --- 3Dちょうちょ ---
     const butterflyGroup = new THREE.Group();
     scene.add(butterflyGroup);
 
@@ -702,12 +688,14 @@
           pos: new THREE.Vector3((Math.random() - 0.5) * 3, 2.5, 0),
           vel: new THREE.Vector3(),
           orbitAngle: (Math.PI * 2 * i) / count,
-          orbitSpeed: 1.4 + Math.random() * 0.8,
-          orbitRadius: 0.45 + Math.random() * 0.35,
-          heightOffset: 0.15 + Math.random() * 0.35,
+          orbitSpeed: 1.5 + Math.random() * 0.8,
+          // 小さめのARに合わせて周回半径もコンパクトに調整
+          orbitRadius: 0.28 + Math.random() * 0.22,
+          heightOffset: 0.10 + Math.random() * 0.24,
           flapPhase: Math.random() * Math.PI * 2,
-          flapSpeed: 13 + Math.random() * 4,
-          scale: 0.85 + Math.random() * 0.35
+          flapSpeed: 14 + Math.random() * 4,
+          // ちょうちょの大きさ（さらに小さくしたい場合は 0.25〜0.35 に下げる）
+          scale: 0.38 + Math.random() * 0.16
         });
       }
     }
@@ -721,6 +709,7 @@
     window.set3DButterflyTarget = (detected, posData) => {
       isTrackingElephant = detected;
       if (detected && posData) {
+        if (overlayCanvas.width === 0) resizeModelRenderer();
         const vHeight = 2 * camera3D.position.z * Math.tan(THREE.MathUtils.degToRad(camera3D.fov * 0.5));
         const vWidth = vHeight * camera3D.aspect;
 
@@ -753,17 +742,17 @@
             b.opacity = 0;
             b.vel.set(0, 0, 0);
             b.pos.set(
-              smoothedTarget.x + (Math.random() > 0.5 ? 2.2 : -2.2),
-              smoothedTarget.y + 1.5,
-              0.5
+              smoothedTarget.x + (Math.random() > 0.5 ? 1.6 : -1.6),
+              smoothedTarget.y + 1.2,
+              0.4
             );
           }
 
-          b.opacity = Math.min(0.92, b.opacity + dt * 2.5);
+          b.opacity = Math.min(0.95, b.opacity + dt * 2.5);
 
           const goal = new THREE.Vector3(
             smoothedTarget.x + Math.cos(b.orbitAngle) * b.orbitRadius,
-            smoothedTarget.y + b.heightOffset + Math.sin(b.orbitAngle * 1.7) * 0.22,
+            smoothedTarget.y + b.heightOffset + Math.sin(b.orbitAngle * 1.7) * 0.16,
             smoothedTarget.z + Math.sin(b.orbitAngle) * (b.orbitRadius * 0.85)
           );
 
@@ -772,7 +761,7 @@
           b.pos.add(b.vel);
         } else {
           b.opacity = Math.max(0, b.opacity - dt * 1.8);
-          b.vel.set(Math.sin(b.orbitAngle) * 0.015, 2.4 * dt, -0.5 * dt);
+          b.vel.set(Math.sin(b.orbitAngle) * 0.01, 2.2 * dt, -0.4 * dt);
           b.pos.add(b.vel);
 
           if (b.opacity <= 0.01 || b.pos.y > 3.0) {
@@ -795,6 +784,41 @@
         b.root.scale.setScalar(b.scale);
       }
     }
+
+    // 3Dシーンを毎フレーム描画するループ
+    function renderLoop() {
+      if (!isCameraActive) return;
+      animFrameId = requestAnimationFrame(renderLoop);
+
+      const dt = Math.min(clock.getDelta(), 0.1);
+      update3DButterflies(dt);
+
+      renderer.render(scene, camera3D);
+    }
+
+    window.showSignModel = () => {
+      isCameraActive = true;
+      resizeModelRenderer();
+      clock.getDelta();
+      if (!animFrameId) {
+        renderLoop();
+      }
+    };
+
+    window.hideSignModel = () => {
+      isCameraActive = false;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      renderer.clear();
+    };
+
+    window.addEventListener("resize", () => {
+      if (isCameraActive) {
+        resizeModelRenderer();
+      }
+    });
   </script>
 
   <script>
