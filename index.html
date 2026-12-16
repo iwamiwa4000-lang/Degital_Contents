@@ -251,9 +251,7 @@
     <div id="cameraBox" class="camera-box">
       <div class="camera-stage">
         <video id="camera" autoplay playsinline muted></video>
-        <!-- 奥側の柔らかい光（ゾウのシルエット部分は切り抜かれる） -->
         <canvas id="lightOverlay"></canvas>
-        <!-- 3D看板（sign.glb / 自作PNG）＆ 3D蝶（前後判定付き） -->
         <canvas id="modelOverlay"></canvas>
       </div>
 
@@ -269,7 +267,6 @@
   </div>
 
   <script>
-    // タイトル画面からメイン画面への切り替え処理
     window.addEventListener("DOMContentLoaded", () => {
       const titleContainer = document.getElementById("titleContainer");
       const mainContent = document.getElementById("mainContent");
@@ -357,21 +354,13 @@
     let detectTimer = null;
     let hitStreak = 0;
 
-    // 128x128の高精細マスク用キャンバス（ゾウのシルエットを滑らかに切り抜く）
-    const MASK_SIZE = 128;
-    const sampleCanvas = document.createElement("canvas");
-    sampleCanvas.width = MASK_SIZE;
-    sampleCanvas.height = MASK_SIZE;
-    const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+    const trackCanvas = document.createElement("canvas");
+    trackCanvas.width = 64;
+    trackCanvas.height = 64;
+    const trackCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
 
-    const elephantMaskCanvas = document.createElement("canvas");
-    elephantMaskCanvas.width = MASK_SIZE;
-    elephantMaskCanvas.height = MASK_SIZE;
-    const elephantMaskCtx = elephantMaskCanvas.getContext("2d");
-    window.elephantMaskCanvas = elephantMaskCanvas;
-
-    // ゾウ本体（ピンク＋黒い耳）のシルエットマスクと重心・サイズを計算
-    function analyzeElephantFrame(videoEl, stageEl) {
+    // パステルピンク（ゾウ本体）の中心座標と縦横サイズを取得
+    function getElephantPosition(videoEl, stageEl) {
       const vw = videoEl.videoWidth;
       const vh = videoEl.videoHeight;
       const cw = stageEl?.clientWidth || 300;
@@ -390,30 +379,26 @@
         sy = (vh - sh) / 2;
       }
 
-      sampleCtx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, MASK_SIZE, MASK_SIZE);
-      const srcData = sampleCtx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
+      trackCtx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, 64, 64);
+      const data = trackCtx.getImageData(0, 0, 64, 64).data;
 
-      const rawAlpha = new Uint8Array(MASK_SIZE * MASK_SIZE);
       let sumX = 0, sumY = 0, count = 0;
-      let minX = MASK_SIZE, maxX = 0, minY = MASK_SIZE, maxY = 0;
+      let minX = 64, maxX = 0, minY = 64, maxY = 0;
 
-      // 1パス目：パステルピンク（ゾウ本体）を検出
-      for (let y = 0; y < MASK_SIZE; y++) {
-        for (let x = 0; x < MASK_SIZE; x++) {
-          const idx = y * MASK_SIZE + x;
-          const i = idx * 4;
-          const r = srcData[i];
-          const g = srcData[i + 1];
-          const b = srcData[i + 2];
+      for (let y = 0; y < 64; y++) {
+        for (let x = 0; x < 64; x++) {
+          const i = (y * 64 + x) * 4;
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
 
           if (
-            r > 95 &&
+            r > 100 &&
             (r - g) > 10 &&
-            (r - g) < 130 &&
-            (b - g) > -22 &&
-            (r - b) > -5
+            (r - g) < 125 &&
+            (b - g) > -20 &&
+            (r - b) > 0
           ) {
-            rawAlpha[idx] = 255;
             sumX += x;
             sumY += y;
             count++;
@@ -425,59 +410,17 @@
         }
       }
 
-      if (count < 90) return null;
+      if (count < 25) return null;
 
-      // 2パス目：ゾウの輪郭の内側にある「黒い耳」もマスクに含める
-      const padX = Math.round((maxX - minX) * 0.08);
-      const padY = Math.round((maxY - minY) * 0.08);
-      const boxMinX = Math.max(0, minX + padX);
-      const boxMaxX = Math.min(MASK_SIZE - 1, maxX - padX);
-      const boxMinY = Math.max(0, minY + padY);
-      const boxMaxY = Math.min(MASK_SIZE - 1, maxY - Math.round((maxY - minY) * 0.2));
-
-      for (let y = boxMinY; y <= boxMaxY; y++) {
-        for (let x = boxMinX; x <= boxMaxX; x++) {
-          const idx = y * MASK_SIZE + x;
-          if (rawAlpha[idx] === 255) continue;
-          const i = idx * 4;
-          const r = srcData[i];
-          const g = srcData[i + 1];
-          const b = srcData[i + 2];
-          if (r < 90 && g < 90 && b < 90) {
-            rawAlpha[idx] = 255;
-          }
-        }
-      }
-
-      // 3パス目：3x3ぼかしでマスクの輪郭を滑らかにする（かくかく防止）
-      const outImg = elephantMaskCtx.createImageData(MASK_SIZE, MASK_SIZE);
-      const outData = outImg.data;
-      for (let y = 1; y < MASK_SIZE - 1; y++) {
-        for (let x = 1; x < MASK_SIZE - 1; x++) {
-          let sum = 0;
-          for (let dy = -1; dy <= 1; dy++) {
-            for (let dx = -1; dx <= 1; dx++) {
-              sum += rawAlpha[(y + dy) * MASK_SIZE + (x + dx)];
-            }
-          }
-          const avg = sum / 9;
-          const outIdx = (y * MASK_SIZE + x) * 4;
-          outData[outIdx] = 255;
-          outData[outIdx + 1] = 255;
-          outData[outIdx + 2] = 255;
-          outData[outIdx + 3] = avg > 40 ? Math.min(255, avg * 1.2) : 0;
-        }
-      }
-      elephantMaskCtx.putImageData(outImg, 0, 0);
-
-      const screenX = (sumX / count) / MASK_SIZE;
-      const screenY = (sumY / count) / MASK_SIZE;
+      const screenX = (sumX / count) / 64;
+      const screenY = (sumY / count) / 64;
       const nx = screenX * 2 - 1;
       const ny = -(screenY * 2 - 1);
-      const eleWidthRatio = (maxX - minX) / MASK_SIZE;
-      const sizeRatio = Math.min(1, count / (MASK_SIZE * MASK_SIZE * 0.42));
+      const eleWidthRatio = Math.max(0.15, (maxX - minX) / 64);
+      const eleHeightRatio = Math.max(0.12, (maxY - minY) / 64);
+      const sizeRatio = Math.min(1, count / (64 * 64 * 0.45));
 
-      return { nx, ny, screenX, screenY, eleWidthRatio, sizeRatio };
+      return { nx, ny, screenX, screenY, eleWidthRatio, eleHeightRatio, sizeRatio };
     }
 
     async function loadElephantModel() {
@@ -534,7 +477,7 @@
           }) || predictions[0];
 
           const score = elephantPred ? elephantPred.probability : 0;
-          const pos = analyzeElephantFrame(camera, stageEl);
+          const pos = getElephantPosition(camera, stageEl);
 
           const isElephantPresent = score >= 0.92 && pos !== null;
 
@@ -554,7 +497,7 @@
         } catch (err) {
           cameraStatus.textContent = `判定エラー: ${err.message}`;
         }
-      }, 180);
+      }, 200);
     }
 
     function stopElephantDetection() {
@@ -584,12 +527,13 @@
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
     // ============================================================
-    // 【自作データの設定】
-    // ・Blenderの3Dデータを使う場合: MODEL_PATH = "./sign.glb"
-    // ・自作の透過PNG画像を使う場合: CUSTOM_IMAGE_PATH = "./my-sign.png" のように指定
+    // 【看板の表示モード設定】
+    // "image" : 自作の透過PNG画像 (./mysign.png) を優先表示（無ければ自動生成看板）
+    // "glb"   : Blenderの3Dデータ (./sign.glb) を優先表示（無ければ自動生成看板）
     // ============================================================
+    const SIGN_MODE = "image";
+    const CUSTOM_IMAGE_PATH = "./mysign.png";
     const MODEL_PATH = "./sign.glb";
-    const CUSTOM_IMAGE_PATH = ""; // 例: "./my-sign.png" にするとPNG画像を優先表示
 
     const lightCanvas = document.getElementById("lightOverlay");
     const lightCtx = lightCanvas.getContext("2d");
@@ -618,110 +562,152 @@
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x9ec49f, 0.9);
     scene.add(hemiLight);
 
-    // --- 1. ゾウより奥のオブジェクトを隠す「透明オクルージョン平面」 ---
-    const maskTexture = new THREE.CanvasTexture(window.elephantMaskCanvas);
-    maskTexture.minFilter = THREE.LinearFilter;
-    maskTexture.magFilter = THREE.LinearFilter;
-
+    // --- 1. ゾウの胴体位置で奥側のオブジェクトを自然に隠す楕円オクルージョン ---
     const occluderMat = new THREE.MeshBasicMaterial({
-      map: maskTexture,
-      alphaTest: 0.35,
-      colorWrite: false, // 画面には描画せず深度情報だけ書き込む
+      colorWrite: false,
       depthWrite: true
     });
-    const occluderPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), occluderMat);
-    occluderPlane.renderOrder = -1; // 最初に描画してゾウの輪郭を深度バッファに登録
-    occluderPlane.visible = false;
-    scene.add(occluderPlane);
+    const elephantOccluder = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), occluderMat);
+    elephantOccluder.renderOrder = -1;
+    elephantOccluder.visible = false;
+    scene.add(elephantOccluder);
 
-    // --- 2. 自作看板（sign.glb または 自作透過PNG）の読み込み ---
+    // --- 2. 看板のセットアップ（自作画像 / sign.glb / フォールバック自動看板） ---
     let signObject = null;
 
-    if (CUSTOM_IMAGE_PATH) {
-      // 自作の透過PNG画像を3D空間（ゾウの後ろ）に配置する場合
-      const texLoader = new THREE.TextureLoader();
-      texLoader.load(CUSTOM_IMAGE_PATH, (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        const aspect = tex.image ? tex.image.width / tex.image.height : 1;
-        const mat = new THREE.MeshBasicMaterial({
-          map: tex,
-          transparent: true,
-          side: THREE.DoubleSide
-        });
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15 * aspect, 1.15), mat);
-        mesh.visible = false;
-        signObject = mesh;
-        scene.add(signObject);
+    function setSignObject(obj) {
+      if (signObject) {
+        scene.remove(signObject);
+      }
+      obj.visible = false;
+      signObject = obj;
+      scene.add(signObject);
+    }
+
+    // 予備（フォールバック）の木製看板を自動生成（画像やglbが無い時でも必ず表示される）
+    function createFallbackSignMesh() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+
+      // 支柱
+      ctx.fillStyle = "#7d4925";
+      ctx.beginPath();
+      ctx.roundRect(238, 175, 36, 300, 8);
+      ctx.fill();
+
+      // 看板プレート
+      ctx.fillStyle = "#a86738";
+      ctx.strokeStyle = "#5c3214";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(56, 95, 400, 125, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      // 文字
+      ctx.font = "900 54px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#fff8e1";
+      ctx.fillText("ELEPHANT", 256, 158);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        side: THREE.DoubleSide
       });
-    } else {
-      // Blenderで作った sign.glb を読み込み（マテリアル未設定パーツを自動補完）
+      return new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), mat);
+    }
+
+    // まずは確実に表示されるフォールバック看板をセット
+    setSignObject(createFallbackSignMesh());
+
+    if (SIGN_MODE === "image") {
+      const texLoader = new THREE.TextureLoader();
+      texLoader.load(
+        CUSTOM_IMAGE_PATH,
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          const aspect = tex.image ? tex.image.width / tex.image.height : 1;
+          const mat = new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            side: THREE.DoubleSide
+          });
+          setSignObject(new THREE.Mesh(new THREE.PlaneGeometry(1.25 * aspect, 1.25), mat));
+        },
+        undefined,
+        () => {
+          // mysign.png がまだ無い場合はフォールバック看板をそのまま表示
+        }
+      );
+    } else if (SIGN_MODE === "glb") {
       const loader = new GLTFLoader();
       loader.load(
         MODEL_PATH,
         (gltf) => {
           const rawModel = gltf.scene;
-          rawModel.rotation.y = -Math.PI / 2;
+          // 正面向き（向きが横になる場合は 0 を Math.PI / 2 などに調整）
+          rawModel.rotation.y = 0;
+
+          const meshBox = new THREE.Box3();
+          rawModel.updateMatrixWorld(true);
 
           rawModel.traverse((child) => {
             if (!child.isMesh) return;
             const name = (child.name || "").toLowerCase();
 
-            // Blenderでマテリアルが未設定・真っ白な場合にパーツ別の質感を自動割り当て
-            const hasCustomTexture = child.material && child.material.map;
-            if (!hasCustomTexture) {
+            // マテリアル未設定対策
+            if (!child.material || !child.material.map) {
               if (name.includes("elephant") || name.includes("text")) {
                 child.material = new THREE.MeshStandardMaterial({
                   color: 0xfff6d6,
-                  emissive: 0xffe49e,
-                  emissiveIntensity: 0.18,
-                  roughness: 0.55,
-                  metalness: 0.0,
-                  side: THREE.DoubleSide
-                });
-              } else if (name.includes("001") || name.includes("cylinder")) {
-                child.material = new THREE.MeshStandardMaterial({
-                  color: 0x6e4226,
-                  roughness: 0.75,
-                  metalness: 0.0,
+                  roughness: 0.5,
                   side: THREE.DoubleSide
                 });
               } else {
                 child.material = new THREE.MeshStandardMaterial({
                   color: 0xa66838,
                   roughness: 0.7,
-                  metalness: 0.0,
                   side: THREE.DoubleSide
                 });
               }
             } else {
               child.material.side = THREE.DoubleSide;
             }
+
+            if (child.geometry) {
+              child.geometry.computeBoundingBox();
+              const b = child.geometry.boundingBox.clone();
+              b.applyMatrix4(child.matrixWorld);
+              meshBox.union(b);
+            }
           });
 
-          const box = new THREE.Box3().setFromObject(rawModel);
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3());
+          const center = meshBox.getCenter(new THREE.Vector3());
+          const size = meshBox.getSize(new THREE.Vector3());
           const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 1.15 / maxDim;
+          const scale = 1.25 / maxDim;
 
           rawModel.position.sub(center);
 
           const wrapper = new THREE.Group();
           wrapper.add(rawModel);
           wrapper.scale.setScalar(scale);
-          wrapper.visible = false;
-
-          signObject = wrapper;
-          scene.add(signObject);
+          setSignObject(wrapper);
         },
         undefined,
-        (error) => {
-          console.error("sign.glb の読み込みに失敗しました:", error);
+        () => {
+          // sign.glb が読めない場合はフォールバック看板をそのまま表示
         }
       );
     }
 
-    // --- 3. 3Dちょうちょ（ゾウの前後を立体的に周回） ---
+    // --- 3. 3Dちょうちょ ---
     const butterflyGroup = new THREE.Group();
     scene.add(butterflyGroup);
 
@@ -798,6 +784,7 @@
     let isTrackingElephant = false;
     let signAppearProgress = 0;
     let currentEleScale = 1.0;
+    let eleWorldSize = { w: 1.1, h: 0.75 };
     let latestScreenPos = { screenX: 0.5, screenY: 0.55, eleWidthRatio: 0.35 };
 
     const targetWorldPos = new THREE.Vector3(0, 0, 0);
@@ -822,7 +809,6 @@
       isTrackingElephant = detected;
       if (detected && posData) {
         if (overlayCanvas.width === 0) resizeRenderers();
-        maskTexture.needsUpdate = true;
 
         const vHeight = 2 * camera3D.position.z * Math.tan(THREE.MathUtils.degToRad(camera3D.fov * 0.5));
         const vWidth = vHeight * camera3D.aspect;
@@ -832,12 +818,14 @@
           posData.ny * (vHeight * 0.5),
           0
         );
+        eleWorldSize.w = posData.eleWidthRatio * vWidth * 0.85;
+        eleWorldSize.h = posData.eleHeightRatio * vHeight * 0.85;
         currentEleScale = Math.max(0.75, Math.min(1.4, posData.eleWidthRatio * 2.6));
         latestScreenPos = posData;
       }
     };
 
-    // ゾウの背後に広がる柔らかい光（ゾウの輪郭部分は自動で抜く）
+    // ゾウの背後に広がる柔らかい光
     function renderBackgroundLight(alpha) {
       const w = lightCanvas.clientWidth;
       const h = lightCanvas.clientHeight;
@@ -848,21 +836,16 @@
 
       const cx = latestScreenPos.screenX * w;
       const cy = latestScreenPos.screenY * h;
-      const radius = Math.max(120, latestScreenPos.eleWidthRatio * w * 1.1);
+      const radius = Math.max(120, latestScreenPos.eleWidthRatio * w * 1.15);
 
       lightCtx.save();
-      lightCtx.globalAlpha = alpha * 0.55;
+      lightCtx.globalAlpha = alpha * 0.52;
       const grad = lightCtx.createRadialGradient(cx, cy - radius * 0.2, 10, cx, cy - radius * 0.2, radius * 1.3);
-      grad.addColorStop(0, "rgba(255, 248, 210, 0.85)");
+      grad.addColorStop(0, "rgba(255, 248, 210, 0.9)");
       grad.addColorStop(0.5, "rgba(255, 242, 180, 0.35)");
       grad.addColorStop(1, "rgba(255, 242, 180, 0.0)");
       lightCtx.fillStyle = grad;
       lightCtx.fillRect(0, 0, w, h);
-
-      // ゾウのシルエット部分をくり抜いて、光がゾウより前に被らないようにする
-      lightCtx.globalCompositeOperation = "destination-out";
-      lightCtx.globalAlpha = 1;
-      lightCtx.drawImage(window.elephantMaskCanvas, 0, 0, w, h);
       lightCtx.restore();
     }
 
@@ -874,7 +857,6 @@
       const smoothFactor = 1 - Math.exp(-10 * dt);
       smoothedTarget.lerp(targetWorldPos, smoothFactor);
 
-      // 出現・退場アニメーション進行度
       if (isTrackingElephant) {
         signAppearProgress = Math.min(1, signAppearProgress + dt * 3.0);
       } else {
@@ -883,19 +865,16 @@
 
       renderBackgroundLight(signAppearProgress);
 
-      // --- 1. 透明オクルージョン平面の位置同期 ---
+      // --- 1. ゾウの胴体位置の楕円オクルージョン ---
       if (signAppearProgress > 0.01) {
-        occluderPlane.visible = true;
-        const dist = camera3D.position.z - smoothedTarget.z;
-        const vHeight = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera3D.fov * 0.5));
-        const vWidth = vHeight * camera3D.aspect;
-        occluderPlane.position.set(0, 0, smoothedTarget.z);
-        occluderPlane.scale.set(vWidth, vHeight, 1);
+        elephantOccluder.visible = true;
+        elephantOccluder.position.set(smoothedTarget.x, smoothedTarget.y, 0);
+        elephantOccluder.scale.set(eleWorldSize.w, eleWorldSize.h, 1);
       } else {
-        occluderPlane.visible = false;
+        elephantOccluder.visible = false;
       }
 
-      // --- 2. 自作看板をゾウの後ろ（z = -0.35）の右上へ配置 ---
+      // --- 2. 看板をゾウの後ろ（z = -0.35）の右上へ配置 ---
       if (signObject) {
         if (signAppearProgress > 0.01) {
           signObject.visible = true;
@@ -905,16 +884,16 @@
 
           signObject.scale.setScalar(s);
           signObject.position.set(
-            smoothedTarget.x + 0.56 * currentEleScale,
-            smoothedTarget.y + 0.14 * currentEleScale + Math.sin(elapsedTotal * 2.0) * 0.015,
-            smoothedTarget.z - 0.35 // ゾウの基準深度(0)より奥に配置するため、重なった部分はゾウの後ろに隠れる
+            smoothedTarget.x + 0.62 * currentEleScale,
+            smoothedTarget.y + 0.22 * currentEleScale + Math.sin(elapsedTotal * 2.0) * 0.015,
+            -0.35
           );
         } else {
           signObject.visible = false;
         }
       }
 
-      // --- 3. 3Dちょうちょ（ゾウの前後を立体的に周回） ---
+      // --- 3. 3Dちょうちょ ---
       for (const b of butterflies3D) {
         if (!isTrackingElephant && !b.root.visible) continue;
 
@@ -943,7 +922,7 @@
           const goal = new THREE.Vector3(
             smoothedTarget.x + Math.cos(b.orbitAngle) * r,
             smoothedTarget.y + (b.heightOffset + Math.sin(b.orbitAngle * 1.6) * 0.14) * currentEleScale,
-            smoothedTarget.z + Math.sin(b.orbitAngle) * r // マイナス時はゾウの後ろ、プラス時はゾウの前に来る
+            Math.sin(b.orbitAngle) * r
           );
 
           const prevPos = b.pos.clone();
@@ -998,7 +977,7 @@
       isCameraActive = false;
       signAppearProgress = 0;
       if (signObject) signObject.visible = false;
-      occluderPlane.visible = false;
+      elephantOccluder.visible = false;
       lightCtx.clearRect(0, 0, lightCanvas.width, lightCanvas.height);
       if (animFrameId) {
         cancelAnimationFrame(animFrameId);
