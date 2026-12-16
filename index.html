@@ -103,11 +103,8 @@
       height: 100%;
       overflow: hidden;
       /* カメラOFF時のギンガムチェック背景 */
-      background-color: #f5f8f2;
-      background-image:
-        linear-gradient(90deg, rgba(162, 190, 145, 0.36) 50%, transparent 50%),
-        linear-gradient(rgba(162, 190, 145, 0.36) 50%, transparent 50%);
-      background-size: 28px 28px;
+      background-color: #f7f7f7;
+     background-size: 28px 28px;
     }
 
     .camera-stage {
@@ -146,42 +143,6 @@
     #grassOverlay,
     #butterflyOverlay {
       pointer-events: none;
-    }
-
-    .standby-guide {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: calc(100% - 48px);
-      max-width: 320px;
-      padding: 20px 22px;
-      border-radius: 22px;
-      background: rgba(255, 255, 255, 0.86);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1.5px solid rgba(162, 190, 145, 0.55);
-      box-shadow: 0 8px 24px rgba(49, 83, 58, 0.12);
-      z-index: 9;
-      pointer-events: none;
-      opacity: 1;
-      visibility: visible;
-      transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
-    }
-
-    .standby-guide p {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.6;
-      color: #31533a;
-    }
-
-    /* カメラON時は待機メッセージを非表示 */
-    .camera-box.is-active .standby-guide {
-      opacity: 0;
-      visibility: hidden;
-      transform: translate(-50%, -44%);
     }
 
     /* 映像の上に浮かぶUI（共通スタイル） */
@@ -334,10 +295,6 @@
         <canvas id="modelOverlay"></canvas>
         <canvas id="grassOverlay"></canvas>
         <canvas id="butterflyOverlay"></canvas>
-      </div>
-
-      <div class="standby-guide">
-        <p>カメラをONにして動物を映してみよう</p>
       </div>
 
       <!-- 映像の下部に浮かぶステータス＆トグル -->
@@ -520,7 +477,7 @@
         tmModel = await tmImage.load(modelURL, metadataURL);
         modelLoadError = "";
         if (statusEl) {
-          statusEl.textContent = "準備完了！動物を映してみよう";
+          statusEl.textContent = "カメラをONにして動物を映してみよう";
         }
       } catch (err) {
         console.error("モデルの読み込みに失敗しました:", err);
