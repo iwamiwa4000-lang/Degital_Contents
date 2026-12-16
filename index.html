@@ -73,43 +73,41 @@
       transform: translateY(0);
     }
 
-    /* 上部：小さめ横長のタイトルバー */
+/* 上部：スマホの横幅いっぱいのタイトルバー */
     .top-header {
       flex-shrink: 0;
       width: 100%;
-      height: 52px;
-      padding: 6px 16px;
-      background: rgba(255, 255, 255, 0.96);
-      border-bottom: 1px solid rgba(49, 83, 58, 0.1);
+      height: 64px; /* 文字の上下の余白具合。広げたい場合は 72px などに調整 */
+      padding: 0;   /* 左右の白い余白をなくす */
+      background: #e9efe4;
+      border-bottom: 1px solid rgba(49, 83, 58, 0.15);
       box-shadow: 0 2px 10px rgba(49, 83, 58, 0.08);
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      overflow: hidden;
       z-index: 20;
     }
 
     #titleText {
-      height: 34px;
-      width: auto;
-      max-width: 240px;
-      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      object-fit: cover;        /* 横幅いっぱいに合わせつつ比率を保つ */
+      object-position: center;  /* 中央の「stuffed zoo」を基準に表示 */
       display: block;
     }
 
     /* ヘッダー以下：カメラ映像が全面に出るエリア */
-    .camera-box {
+.camera-box {
       position: relative;
       flex: 1;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      /* カメラOFF時のやさしい待機背景 */
-      background: linear-gradient(
-        180deg,
-        #d9eff5 0%,
-        #eaf5e3 58%,
-        #a8ce8a 100%
-      );
+      /* カメラOFF時のギンガムチェック背景 */
+      background-color: #f5f8f2;
+      background-image:
+        linear-gradient(90deg, rgba(162, 190, 145, 0.36) 50%, transparent 50%),
+        linear-gradient(rgba(162, 190, 145, 0.36) 50%, transparent 50%);
+      background-size: 28px 28px;
     }
 
     .camera-stage {
@@ -148,6 +146,42 @@
     #grassOverlay,
     #butterflyOverlay {
       pointer-events: none;
+    }
+
+    .standby-guide {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: calc(100% - 48px);
+      max-width: 320px;
+      padding: 20px 22px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(162, 190, 145, 0.55);
+      box-shadow: 0 8px 24px rgba(49, 83, 58, 0.12);
+      z-index: 9;
+      pointer-events: none;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+    }
+
+    .standby-guide p {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.6;
+      color: #31533a;
+    }
+
+    /* カメラON時は待機メッセージを非表示 */
+    .camera-box.is-active .standby-guide {
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, -44%);
     }
 
     /* 映像の上に浮かぶUI（共通スタイル） */
@@ -302,14 +336,8 @@
         <canvas id="butterflyOverlay"></canvas>
       </div>
 
-      <!-- 映像の上部に浮かぶタイトル＆エリア案内 -->
-      <div class="floating-top">
-        <div class="floating-title-card">
-          <p class="subtitle-badge">ぬいぐるみの動物園</p>
-          <div id="info">
-            <h2>ゾウのエリアへようこそ！</h2>
-          </div>
-        </div>
+      <div class="standby-guide">
+        <p>カメラをONにして動物を映してみよう</p>
       </div>
 
       <!-- 映像の下部に浮かぶステータス＆トグル -->
