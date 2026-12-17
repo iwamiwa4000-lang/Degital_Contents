@@ -4,7 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>stuffed zoo</title>
+
+  <!-- 仮で Klee One を読み込み（下の --note-font で差し替え可能） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+
   <style>
+    :root {
+      --note-font: "Klee One", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      --fabric-bg: #faf3e5;
+      --edge-color: #d6c3aa;
+      --stitch-color: #8f6f50;
+      --text-color: #3f3124;
+      --badge-bg: #e1ebd4;
+      --badge-stitch: #6a7f56;
+      --badge-text: #2f4225;
+    }
+
     * {
       box-sizing: border-box;
     }
@@ -15,10 +32,10 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      font-family: var(--note-font);
       text-align: center;
-      background: #fdfbf4;
-      color: #26382b;
+      background: #faf3e5;
+      color: var(--text-color);
     }
 
     /* オープニング画面 */
@@ -79,7 +96,8 @@
       height: auto;
       padding: 0;
       background: #e9efe4;
-      border-bottom: 2px solid #26382b;
+      border-bottom: 2px dashed #9d8468;
+      box-shadow: 0 3px 0 #faf3e5, 0 5px 10px rgba(72, 50, 32, 0.14);
       overflow: hidden;
       z-index: 20;
     }
@@ -97,7 +115,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #f4f1e8;
+      background-color: #f4ece0;
     }
 
     .camera-stage {
@@ -125,7 +143,7 @@
 
     #camera {
       object-fit: cover;
-      background: #1b261f;
+      background: #232b24;
     }
 
     #modelOverlay {
@@ -137,68 +155,90 @@
       position: absolute;
       top: 16px;
       right: 16px;
-      width: min(74vw, 290px);
+      width: min(76vw, 296px);
       z-index: 12;
       pointer-events: none;
     }
 
-    /* 角ばった紙ステッカー風の吹き出し */
+    /* 手縫いステッチの布・フェルト風吹き出し */
     #keeperNoteCard {
-      --bubble-bg: #fdfbf4;
-      --bubble-border: #26382b;
-      --bubble-shadow: #26382b;
-
       position: relative;
       width: 100%;
-      padding: 12px 14px;
-      border-radius: 2px;
-      background: var(--bubble-bg);
-      border: 2px solid var(--bubble-border);
-      filter: drop-shadow(4px 4px 0 var(--bubble-shadow));
+      padding: 5px;
+      border-radius: 6px;
+      background-color: var(--fabric-bg);
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(143, 111, 80, 0.035) 0px,
+          rgba(143, 111, 80, 0.035) 1px,
+          transparent 1px,
+          transparent 5px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(143, 111, 80, 0.035) 0px,
+          rgba(143, 111, 80, 0.035) 1px,
+          transparent 1px,
+          transparent 5px
+        );
+      border: 1px solid var(--edge-color);
+      filter: drop-shadow(0 4px 7px rgba(68, 48, 30, 0.22));
       text-align: left;
       opacity: 0;
-      transform: translateX(calc(100% + 40px)) rotate(1.5deg);
+      transform: translateX(calc(100% + 40px)) rotate(2deg);
       transition:
-        transform 0.4s cubic-bezier(0.22, 1.35, 0.36, 1),
-        opacity 0.2s ease;
+        transform 0.42s cubic-bezier(0.22, 1.32, 0.36, 1),
+        opacity 0.22s ease;
     }
 
     #keeperNoteCard.is-visible {
       opacity: 1;
-      transform: translateX(0) rotate(0deg);
+      transform: translateX(0) rotate(-0.6deg);
     }
 
-    /* レア枠のときは枠・影・背景を少しだけ赤寄りに */
+    /* レア枠（いちごミルク色のフェルトに切り替え） */
     #keeperNoteCard.is-rare {
-      --bubble-bg: #fff5f7;
-      --bubble-border: #8f2343;
-      --bubble-shadow: #8f2343;
+      --fabric-bg: #fff2f4;
+      --edge-color: #dfadb9;
+      --stitch-color: #ab566b;
+      --text-color: #5b2d39;
+      --badge-bg: #f8d6df;
+      --badge-stitch: #ab566b;
+      --badge-text: #7b2d42;
     }
 
-    /* 吹き出しのシッポ（外枠） */
+    /* 内側の手縫い点線ステッチ枠 */
+    .note-stitch-inner {
+      padding: 10px 12px 11px;
+      border: 1.5px dashed var(--stitch-color);
+      border-radius: 3px;
+    }
+
+    /* 吹き出しのシッポ（外フチ） */
     #keeperNoteCard::before {
       content: "";
       position: absolute;
       left: 22px;
-      top: 100%;
-      width: 0;
-      height: 0;
-      border-style: solid;
-      border-width: 14px 14px 0 0;
-      border-color: var(--bubble-border) transparent transparent transparent;
-    }
-
-    /* 吹き出しのシッポ（中身） */
-    #keeperNoteCard::after {
-      content: "";
-      position: absolute;
-      left: 24px;
       top: calc(100% - 1px);
       width: 0;
       height: 0;
       border-style: solid;
-      border-width: 10px 10px 0 0;
-      border-color: var(--bubble-bg) transparent transparent transparent;
+      border-width: 14px 14px 0 0;
+      border-color: var(--edge-color) transparent transparent transparent;
+    }
+
+    /* 吹き出しのシッポ（布地） */
+    #keeperNoteCard::after {
+      content: "";
+      position: absolute;
+      left: 23px;
+      top: calc(100% - 2px);
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 12px 12px 0 0;
+      border-color: var(--fabric-bg) transparent transparent transparent;
     }
 
     .note-header {
@@ -207,40 +247,31 @@
       margin-bottom: 6px;
     }
 
+    /* 縫い付けタグ風バッジ */
     .note-badge {
       display: inline-block;
-      padding: 2px 7px;
-      border-radius: 0;
-      background: #d8ead0;
-      border: 1.5px solid #26382b;
-      color: #1f3324;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-    }
-
-    #keeperNoteCard.is-rare .note-badge {
-      background: #ffd6e2;
-      border-color: #8f2343;
-      color: #8f2343;
+      padding: 2px 8px;
+      border-radius: 2px;
+      background: var(--badge-bg);
+      border: 1px dashed var(--badge-stitch);
+      color: var(--badge-text);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
     }
 
     #keeperNoteText {
       margin: 0;
-      font-size: 13.5px;
-      line-height: 1.55;
-      font-weight: 700;
-      color: #26382b;
+      font-size: 14px;
+      line-height: 1.6;
+      font-weight: 600;
+      color: var(--text-color);
     }
 
-    #keeperNoteCard.is-rare #keeperNoteText {
-      color: #5a1b2e;
-    }
-
-    /* 下部に浮かぶステータス＆トグル（角ばった統一デザイン） */
+    /* 下部に浮かぶステータス＆トグル（手縫いステッチ統一） */
     .floating-bottom {
       position: absolute;
-      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      bottom: max(22px, env(safe-area-inset-bottom, 22px));
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 32px);
@@ -249,21 +280,24 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 16px;
       pointer-events: none;
     }
 
     #cameraStatus {
       margin: 0;
-      padding: 6px 14px;
-      border-radius: 2px;
-      background: #fdfbf4;
-      border: 2px solid #26382b;
-      box-shadow: 3px 3px 0 #26382b;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      color: #26382b;
+      padding: 5px 14px;
+      border-radius: 4px;
+      background: var(--fabric-bg);
+      border: 1.5px dashed var(--stitch-color);
+      box-shadow:
+        0 0 0 4px var(--fabric-bg),
+        0 0 0 5px var(--edge-color),
+        0 5px 12px rgba(68, 48, 30, 0.2);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-color);
     }
 
     .toggle-container {
@@ -274,61 +308,65 @@
       pointer-events: auto;
     }
 
-    /* 角ばった物理スイッチ風トグル */
+    /* 布パッチ風ステッチトグルスイッチ */
     .toggle-button-4 {
       display: flex;
       align-items: center;
       position: relative;
       width: 96px;
       height: 44px;
-      border-radius: 2px;
+      border-radius: 5px;
       box-sizing: border-box;
-      background-color: #fdfbf4;
-      border: 2px solid #26382b;
-      box-shadow: 3px 3px 0 #26382b;
+      background-color: var(--fabric-bg);
+      border: 1.5px dashed var(--stitch-color);
+      box-shadow:
+        0 0 0 4px var(--fabric-bg),
+        0 0 0 5px var(--edge-color),
+        0 5px 12px rgba(68, 48, 30, 0.2);
       cursor: pointer;
       transition: background-color 0.25s ease;
     }
 
     .toggle-button-4:has(:checked) {
-      background-color: #e6dfd5;
+      background-color: #ece1d1;
     }
 
     .toggle-button-4::before {
       position: absolute;
-      top: 3px;
-      left: 3px;
+      top: 4px;
+      left: 4px;
       width: 38px;
-      height: 34px;
-      border-radius: 1px;
-      background-color: #6bc47c;
-      border: 1.5px solid #26382b;
+      height: 33px;
+      border-radius: 3px;
+      background-color: #9ad19c;
+      border: 1.5px dashed #3f6a43;
       box-sizing: border-box;
       content: '';
-      transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.24s ease, border-color 0.24s ease;
     }
 
     .toggle-button-4:has(:checked)::before {
       left: 51px;
-      background-color: #6d5c54;
+      background-color: #8c7060;
+      border-color: #f4ebe0;
     }
 
     .toggle-button-4::after {
       position: absolute;
       top: 50%;
-      left: 22px;
+      left: 23px;
       transform: translate(-50%, -50%);
-      color: #1f3324;
-      font-weight: 800;
+      color: #253d27;
+      font-weight: 600;
       font-size: 12px;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       content: 'ON';
-      transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s ease;
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.24s ease;
     }
 
     .toggle-button-4:has(:checked)::after {
       left: 70px;
-      color: #ffffff;
+      color: #faf3e5;
       content: 'OFF';
     }
 
@@ -357,13 +395,15 @@
         <canvas id="modelOverlay"></canvas>
       </div>
 
-      <!-- 横から飛び出す飼育員メモ吹き出し -->
+      <!-- 横から飛び出す手縫いステッチ吹き出し -->
       <div class="floating-top">
         <div id="keeperNoteCard">
-          <div class="note-header">
-            <span id="keeperNoteTag" class="note-badge">飼育員メモ</span>
+          <div class="note-stitch-inner">
+            <div class="note-header">
+              <span id="keeperNoteTag" class="note-badge">飼育員メモ</span>
+            </div>
+            <p id="keeperNoteText"></p>
           </div>
-          <p id="keeperNoteText"></p>
         </div>
       </div>
 
@@ -637,7 +677,6 @@
 
         cameraBox.classList.remove("is-active");
         cameraStatus.style.color = "";
-        cameraStatus.style.fontWeight = "";
         cameraStatus.textContent = "カメラを停止しました。";
       }
     });
@@ -728,15 +767,14 @@
         modelLoadError = "モデル読込失敗：ローカルサーバー経由で開いているか、フォルダ名を確認してください";
         if (statusEl) {
           statusEl.textContent = modelLoadError;
-          statusEl.style.color = "#c62828";
+          statusEl.style.color = "#a83838";
         }
       }
     }
 
     function onElephantOK() {
       cameraStatus.textContent = "ピンク色のゾウさんだ！";
-      cameraStatus.style.color = "#2e7d32";
-      cameraStatus.style.fontWeight = "bold";
+      cameraStatus.style.color = "#356639";
       window.startKeeperNotes?.();
     }
 
@@ -750,7 +788,7 @@
       detectTimer = setInterval(async () => {
         if (modelLoadError) {
           cameraStatus.textContent = modelLoadError;
-          cameraStatus.style.color = "#c62828";
+          cameraStatus.style.color = "#a83838";
           return;
         }
         if (!tmModel) {
@@ -781,7 +819,6 @@
           } else {
             hitStreak = 0;
             cameraStatus.style.color = "";
-            cameraStatus.style.fontWeight = "";
             cameraStatus.textContent = "動物を映してみよう！";
             window.set3DButterflyTarget?.(false, null);
             window.stopKeeperNotes?.();
