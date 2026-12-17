@@ -14,13 +14,13 @@
     :root {
       --note-font: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif;
       --pop-font: "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif;
-      --fabric-bg: #faf3e5;
-      --edge-color: #d6c3aa;
-      --stitch-color: #8f6f50;
-      --text-color: #3f3124;
-      --badge-bg: #e1ebd4;
+      --fabric-bg: rgba(250, 243, 229, 0.78);
+      --edge-color: rgba(214, 195, 170, 0.90);
+      --stitch-color: rgba(143, 111, 80, 0.88);
+      --text-color: #2f2318;
+      --badge-bg: rgba(225, 235, 212, 0.88);
       --badge-stitch: #6a7f56;
-      --badge-text: #2f4225;
+      --badge-text: #27381f;
     }
 
     * {
@@ -143,7 +143,7 @@
       pointer-events: none;
     }
 
-    /* 手縫いステッチの布・フェルト風吹き出し */
+    /* 半透明＋手縫いステッチの布・フェルト風吹き出し */
     #keeperNoteCard {
       position: relative;
       width: 100%;
@@ -153,20 +153,22 @@
       background-image:
         repeating-linear-gradient(
           0deg,
-          rgba(143, 111, 80, 0.035) 0px,
-          rgba(143, 111, 80, 0.035) 1px,
+          rgba(143, 111, 80, 0.05) 0px,
+          rgba(143, 111, 80, 0.05) 1px,
           transparent 1px,
           transparent 5px
         ),
         repeating-linear-gradient(
           90deg,
-          rgba(143, 111, 80, 0.035) 0px,
-          rgba(143, 111, 80, 0.035) 1px,
+          rgba(143, 111, 80, 0.05) 0px,
+          rgba(143, 111, 80, 0.05) 1px,
           transparent 1px,
           transparent 5px
         );
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       border: 1px solid var(--edge-color);
-      filter: drop-shadow(0 4px 7px rgba(68, 48, 30, 0.22));
+      box-shadow: 0 4px 12px rgba(68, 48, 30, 0.16);
       text-align: left;
       opacity: 0;
       transform: translateX(calc(100% + 40px)) rotate(2deg);
@@ -180,15 +182,15 @@
       transform: translateX(0) rotate(-0.6deg);
     }
 
-    /* レア枠（いちごミルク色のフェルトに切り替え） */
+    /* レア枠（半透明いちごミルク色のフェルトに切り替え） */
     #keeperNoteCard.is-rare {
-      --fabric-bg: #fff2f4;
-      --edge-color: #dfadb9;
-      --stitch-color: #ab566b;
-      --text-color: #5b2d39;
-      --badge-bg: #f8d6df;
+      --fabric-bg: rgba(255, 242, 244, 0.80);
+      --edge-color: rgba(223, 173, 185, 0.90);
+      --stitch-color: rgba(171, 86, 107, 0.88);
+      --text-color: #4f222e;
+      --badge-bg: rgba(248, 214, 223, 0.88);
       --badge-stitch: #ab566b;
-      --badge-text: #7b2d42;
+      --badge-text: #6e2337;
     }
 
     /* 内側の手縫い点線ステッチ枠 */
@@ -198,30 +200,16 @@
       border-radius: 3px;
     }
 
-    /* 吹き出しのシッポ（外フチ） */
-    #keeperNoteCard::before {
-      content: "";
+    /* 半透明でも二重線にならないSVGシッポ */
+    .bubble-tail {
       position: absolute;
       left: 22px;
-      top: calc(100% - 1px);
-      width: 0;
-      height: 0;
-      border-style: solid;
-      border-width: 14px 14px 0 0;
-      border-color: var(--edge-color) transparent transparent transparent;
-    }
-
-    /* 吹き出しのシッポ（布地） */
-    #keeperNoteCard::after {
-      content: "";
-      position: absolute;
-      left: 23px;
-      top: calc(100% - 2px);
-      width: 0;
-      height: 0;
-      border-style: solid;
-      border-width: 12px 12px 0 0;
-      border-color: var(--fabric-bg) transparent transparent transparent;
+      top: calc(100% + 1px);
+      width: 16px;
+      height: 14px;
+      display: block;
+      overflow: visible;
+      pointer-events: none;
     }
 
     .note-header {
@@ -283,12 +271,58 @@
       color: #31533a;
     }
 
-    .toggle-container {
+    .controls-row {
       display: flex;
       justify-content: center;
       align-items: center;
-      margin: 0;
+      gap: 12px;
       pointer-events: auto;
+    }
+
+    /* 音声ON/OFFボタン（トグルと同デザイン） */
+    #voiceToggleBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 50px;
+      padding: 0 16px;
+      border-radius: 50px;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      background-color: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 18px rgba(27, 38, 31, 0.18);
+      color: #31533a;
+      font-family: var(--note-font);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    #voiceToggleBtn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    #voiceToggleBtn .icon-off {
+      display: none;
+    }
+
+    #voiceToggleBtn.is-muted {
+      background-color: rgba(109, 92, 84, 0.55);
+      border-color: rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+    }
+
+    #voiceToggleBtn.is-muted .icon-on {
+      display: none;
+    }
+
+    #voiceToggleBtn.is-muted .icon-off {
+      display: block;
     }
 
     .toggle-button-4 {
@@ -368,7 +402,7 @@
         <canvas id="modelOverlay"></canvas>
       </div>
 
-      <!-- 横から飛び出す手縫いステッチ吹き出し -->
+      <!-- 横から飛び出す半透明・手縫いステッチ吹き出し -->
       <div class="floating-top">
         <div id="keeperNoteCard">
           <div class="note-stitch-inner">
@@ -377,15 +411,32 @@
             </div>
             <p id="keeperNoteText"></p>
           </div>
+          <svg class="bubble-tail" viewBox="0 0 16 14" aria-hidden="true">
+            <path d="M1 -0.6 L15 -0.6 L1 12 Z" fill="var(--fabric-bg)" />
+            <path d="M1 -0.6 L1 12 L15 -0.6" fill="none" stroke="var(--edge-color)" stroke-width="1.2" stroke-linejoin="round" />
+          </svg>
         </div>
       </div>
 
       <div class="floating-bottom">
         <p id="cameraStatus">カメラを起動しています...</p>
-        <div class="toggle-container">
+        <div class="controls-row">
           <label class="toggle-button-4">
             <input type="checkbox" id="cameraToggle"/>
           </label>
+          <button type="button" id="voiceToggleBtn" aria-pressed="true" aria-label="音声読み上げ切り替え">
+            <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+            <span id="voiceToggleLabel">音声ON</span>
+          </button>
         </div>
       </div>
     </div>
@@ -416,21 +467,92 @@
     });
   </script>
 
-  <!-- 10秒ごとに横から飛び出す飼育員メモ（たまにレアなあり得ないメモが出現） -->
+  <!-- 10秒ごとに横から飛び出す飼育員メモ＋音声読み上げ -->
   <script>
   (() => {
     const noteCard = document.getElementById("keeperNoteCard");
     const noteTag = document.getElementById("keeperNoteTag");
     const noteText = document.getElementById("keeperNoteText");
+    const voiceToggleBtn = document.getElementById("voiceToggleBtn");
+    const voiceToggleLabel = document.getElementById("voiceToggleLabel");
 
     let noteTimer = null;
     let switchTimeout = null;
     let isNoteActive = false;
+    let isVoiceEnabled = true;
+    let currentNoteData = null;
     let lastNormalIndex = -1;
     let lastRareIndex = -1;
+    let jaVoice = null;
 
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    function loadJapaneseVoice() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      jaVoice =
+        voices.find((v) => v.lang === "ja-JP" && /kyoko|otoya|haruka|ayumi|nanami|keita|google/i.test(v.name)) ||
+        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ja")) ||
+        null;
+    }
+
+    if ("speechSynthesis" in window) {
+      loadJapaneseVoice();
+      window.speechSynthesis.onvoiceschanged = loadJapaneseVoice;
+    } else {
+      voiceToggleBtn.style.display = "none";
+    }
+
+    function stopSpeaking() {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {}
+    }
+
+    function speakNote(data) {
+      if (!isVoiceEnabled || !data || !("speechSynthesis" in window)) return;
+      stopSpeaking();
+      try {
+        const utter = new SpeechSynthesisUtterance(data.text);
+        utter.lang = "ja-JP";
+        if (jaVoice) utter.voice = jaVoice;
+        // レアメモは少しだけ低め＆ゆっくりでこっそり感を出す
+        utter.rate = data.isRare ? 1.0 : 1.05;
+        utter.pitch = data.isRare ? 0.96 : 1.08;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    // iOS Safari等で非同期の読み上げを許可するための事前アンロック
+    window.unlockSpeech = () => {
+      if (!isVoiceEnabled || !("speechSynthesis" in window)) return;
+      try {
+        const dummy = new SpeechSynthesisUtterance(" ");
+        dummy.lang = "ja-JP";
+        dummy.volume = 0;
+        dummy.rate = 10;
+        window.speechSynthesis.speak(dummy);
+      } catch (_) {}
+    };
+
+    voiceToggleBtn.addEventListener("click", () => {
+      isVoiceEnabled = !isVoiceEnabled;
+      voiceToggleBtn.classList.toggle("is-muted", !isVoiceEnabled);
+      voiceToggleBtn.setAttribute("aria-pressed", String(isVoiceEnabled));
+      voiceToggleLabel.textContent = isVoiceEnabled ? "音声ON" : "音声OFF";
+
+      if (isVoiceEnabled) {
+        if (isNoteActive && currentNoteData) {
+          speakNote(currentNoteData);
+        } else {
+          window.unlockSpeech();
+        }
+      } else {
+        stopSpeaking();
+      }
+    });
 
     const FOODS = [
       "シャキシャキのリンゴ",
@@ -546,6 +668,7 @@
     }
 
     function applyNoteData(data) {
+      currentNoteData = data;
       noteTag.textContent = data.tag;
       noteText.textContent = data.text;
       noteCard.classList.toggle("is-rare", data.isRare);
@@ -557,17 +680,22 @@
       if (!slideOutFirst) {
         applyNoteData(next);
         requestAnimationFrame(() => {
-          if (isNoteActive) noteCard.classList.add("is-visible");
+          if (isNoteActive) {
+            noteCard.classList.add("is-visible");
+            speakNote(next);
+          }
         });
         return;
       }
 
-      // 一度右へ引っ込んでから新しい吹き出しが飛び出してくる
+      // 一度右へ引っ込んでから新しい吹き出しが飛び出して読み上げ
       noteCard.classList.remove("is-visible");
+      stopSpeaking();
       switchTimeout = setTimeout(() => {
         if (!isNoteActive) return;
         applyNoteData(next);
         noteCard.classList.add("is-visible");
+        speakNote(next);
       }, 320);
     }
 
@@ -587,7 +715,9 @@
     window.stopKeeperNotes = () => {
       if (!isNoteActive) return;
       isNoteActive = false;
+      currentNoteData = null;
       noteCard.classList.remove("is-visible");
+      stopSpeaking();
       if (noteTimer) {
         clearInterval(noteTimer);
         noteTimer = null;
@@ -610,6 +740,8 @@
 
     cameraToggle.addEventListener("change", async () => {
       if (cameraToggle.checked) {
+        // await より前に呼び出してスマホの音声再生制限を解除
+        window.unlockSpeech?.();
         try {
           cameraStatus.textContent = "カメラを起動しています...";
           cameraBox.classList.add("is-active");
@@ -664,6 +796,7 @@
     let isDetecting = false;
     let detectTimer = null;
     let hitStreak = 0;
+    let missStreak = 0;
 
     // ゾウの位置（ピンク色の重心）を検出する用キャンバス
     const trackCanvas = document.createElement("canvas");
@@ -757,6 +890,7 @@
       if (isDetecting) return;
       isDetecting = true;
       hitStreak = 0;
+      missStreak = 0;
 
       const stageEl = document.querySelector(".camera-stage");
 
@@ -786,6 +920,7 @@
           const isElephantPresent = score >= 0.92 && pos !== null;
 
           if (isElephantPresent) {
+            missStreak = 0;
             hitStreak++;
             if (hitStreak >= 2) {
               onElephantOK();
@@ -793,11 +928,15 @@
             }
           } else {
             hitStreak = 0;
-            cameraStatus.style.color = "";
-            cameraStatus.style.fontWeight = "";
-            cameraStatus.textContent = "動物を映してみよう！";
-            window.set3DButterflyTarget?.(false, null);
-            window.stopKeeperNotes?.();
+            missStreak++;
+            // 一瞬の認識ブレで音声がぶつ切りにならないよう約0.75秒待ってから消す
+            if (missStreak >= 3) {
+              cameraStatus.style.color = "";
+              cameraStatus.style.fontWeight = "";
+              cameraStatus.textContent = "動物を映してみよう！";
+              window.set3DButterflyTarget?.(false, null);
+              window.stopKeeperNotes?.();
+            }
           }
         } catch (err) {
           cameraStatus.textContent = `判定エラー: ${err.message}`;
@@ -808,6 +947,7 @@
     function stopElephantDetection() {
       isDetecting = false;
       hitStreak = 0;
+      missStreak = 0;
       if (detectTimer) {
         clearInterval(detectTimer);
         detectTimer = null;
